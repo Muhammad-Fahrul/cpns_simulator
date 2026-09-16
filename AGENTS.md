@@ -1,0 +1,85 @@
+# AGENTS.md — Konvensi Project CPNS App
+
+Dokumen ini WAJIB dibaca setiap session baru (opencode, atau agent lain) sebelum
+mengerjakan issue apapun di repo ini. Tujuannya: menjaga konsistensi kode antar-session,
+karena tiap fitur dikerjakan di issue/PR terpisah oleh session yang berbeda.
+
+## Tentang Project
+
+Aplikasi web latihan soal CPNS (Calon Pegawai Negeri Sipil) dengan kategori resmi
+TWK, TIU, TKP. User login via Google, mengerjakan soal per kategori, melihat hasil
+dan riwayat pengerjaan. Ada role superuser untuk memantau user terdaftar dan progress
+mereka.
+
+## Stack
+
+- Next.js 14+ (App Router), TypeScript
+- Supabase (PostgreSQL + Auth + Row Level Security)
+- Tailwind CSS
+- Hosting: Vercel (frontend) + Supabase (database/auth), keduanya free tier
+
+## Struktur Folder
+
+```
+/app
+  /(auth)/login          → halaman login
+  /quiz/[category]        → halaman pengerjaan soal
+  /result/[attemptId]     → halaman hasil
+  /history                → riwayat attempt user
+  /admin                  → dashboard superuser
+  /api/...                → route handlers (jika perlu server logic di luar Server Action)
+/components               → komponen reusable (Button, QuestionCard, dll)
+/lib
+  /supabase
+    client.ts             → Supabase client untuk Client Component
+    server.ts             → Supabase client untuk Server Component/Route Handler
+  /types.ts                → shared TypeScript types (Question, Attempt, Profile, dll)
+/supabase
+  /migrations              → file SQL schema, urut berdasarkan nomor issue
+```
+
+## Aturan Supabase Client
+
+- **Server Component / Server Action / Route Handler** → gunakan `lib/supabase/server.ts`
+  (pakai cookies dari request, bukan client-side key).
+- **Client Component** (butuh interaktivitas) → gunakan `lib/supabase/client.ts`.
+- JANGAN mix keduanya dalam satu komponen.
+
+## Aturan Auth & Role
+
+- Login menggunakan Google OAuth via Supabase Auth.
+- Role user disimpan di tabel `profiles.role` (`'user'` | `'superuser'`), default `'user'`.
+- Superuser di-assign manual lewat SQL editor Supabase (bukan lewat UI signup).
+- Cek role di server-side (Server Component/middleware), jangan hanya di client —
+  role check di client bisa di-bypass.
+- Halaman `/admin` wajib redirect kalau role bukan `'superuser'`.
+- Semua tabel yang menyimpan data user (`attempts`, `attempt_answers`, `profiles`)
+  wajib punya RLS aktif: user biasa hanya boleh baca/tulis datanya sendiri,
+  superuser boleh baca semua.
+
+## Konvensi Penamaan
+
+- Nama tabel & kolom database: snake_case, boleh bahasa Indonesia — konsisten dengan
+  schema yang sudah ada (`pertanyaan`, `kunci_jawaban`, `pilihan_a`, dst).
+- Nama file/komponen React: PascalCase untuk komponen, camelCase untuk fungsi/variabel.
+- Route folder: kebab-case.
+
+## Scope per Issue
+
+- Setiap issue dikerjakan sebagai 1 PR terpisah.
+- JANGAN implementasi fitur di luar acceptance criteria issue yang sedang dikerjakan,
+  meskipun terlihat related — itu scope issue lain.
+- Kalau butuh keputusan yang tidak disebutkan di issue (misal styling detail, edge case
+  yang tidak jelas), TANYA dulu di komentar issue/PR — jangan asumsi arsitektur sendiri.
+
+## Environment Variables
+
+- Semua secret di `.env.local` (tidak di-commit).
+- Referensi lengkap selalu ada di `.env.example` — wajib diperbarui kalau menambah
+  env var baru.
+
+## Sebelum Submit PR
+
+- Pastikan `npm run build` sukses tanpa error.
+- Pastikan RLS Supabase aktif dan benar untuk tabel yang menyimpan data user.
+- Pastikan tidak ada fitur yang ditambahkan di luar acceptance criteria issue.
