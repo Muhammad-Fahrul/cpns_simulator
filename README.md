@@ -33,6 +33,11 @@ Migration `supabase/migrations/004_create_profiles.sql` membuat tabel profil use
 dengan role `user` atau `superuser`, RLS, dan trigger untuk membuat profil otomatis
 saat user Google selesai signup.
 
+Migration `supabase/migrations/005_add_contributor_workflow.sql` menambahkan alur
+contributor: `contributor_applications`, status review pada `questions`, dan
+`notifications`, termasuk foreign key, validasi status, serta RLS untuk user,
+contributor approved, dan superuser.
+
 ## Google OAuth
 
 Aktifkan provider Google di **Supabase Dashboard → Authentication → Providers →
