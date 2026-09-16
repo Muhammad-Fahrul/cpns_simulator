@@ -25,6 +25,22 @@ Jalankan seluruh isi file tersebut sekali melalui **Supabase Dashboard → SQL
 Editor → New query**. Migration membuat tabel kategori, soal, attempt, jawaban
 attempt, seed kategori TWK/TIU/TKP, foreign key, index, dan RLS.
 
+## Google OAuth
+
+Aktifkan provider Google di **Supabase Dashboard → Authentication → Providers →
+Google** menggunakan Client ID dan Client Secret dari Google Cloud. Tambahkan
+URL callback berikut di Google Cloud dan Supabase **Authentication → URL
+Configuration**:
+
+```text
+https://<project-ref>.supabase.co/auth/v1/callback
+https://<vercel-domain>/auth/callback
+http://localhost:3000/auth/callback
+```
+
+Halaman `/quiz/*` dilindungi oleh `proxy.ts` dan otomatis mengarahkan user yang
+belum login ke `/login`.
+
 ## Deploy ke Vercel
 
 1. Import repository ini di [Vercel](https://vercel.com/new) dan pilih framework
