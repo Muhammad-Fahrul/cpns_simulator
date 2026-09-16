@@ -29,6 +29,10 @@ Migration lanjutan `supabase/migrations/003_add_attempt_created_at.sql` menambah
 timestamp `created_at` untuk pengurutan riwayat attempt. Jika menggunakan Supabase
 CLI, jalankan `npx supabase db push` untuk menerapkan migration yang belum berjalan.
 
+Migration `supabase/migrations/004_create_profiles.sql` membuat tabel profil user
+dengan role `user` atau `superuser`, RLS, dan trigger untuk membuat profil otomatis
+saat user Google selesai signup.
+
 ## Google OAuth
 
 Aktifkan provider Google di **Supabase Dashboard → Authentication → Providers →
