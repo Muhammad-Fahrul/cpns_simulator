@@ -43,11 +43,22 @@ export default async function Home() {
                   <p className="text-sm text-slate-600">{user.email}</p>
                 </div>
               </div>
-              <form action={logout}>
-                <button type="submit" className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
-                  Logout
-                </button>
-              </form>
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/history"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                >
+                  Riwayat
+                </Link>
+                <form action={logout}>
+                  <button
+                    type="submit"
+                    className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                  >
+                    Logout
+                  </button>
+                </form>
+              </div>
             </div>
 
             <section className="mt-12">

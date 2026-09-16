@@ -25,6 +25,10 @@ Jalankan seluruh isi file tersebut sekali melalui **Supabase Dashboard → SQL
 Editor → New query**. Migration membuat tabel kategori, soal, attempt, jawaban
 attempt, seed kategori TWK/TIU/TKP, foreign key, index, dan RLS.
 
+Migration lanjutan `supabase/migrations/003_add_attempt_created_at.sql` menambahkan
+timestamp `created_at` untuk pengurutan riwayat attempt. Jika menggunakan Supabase
+CLI, jalankan `npx supabase db push` untuk menerapkan migration yang belum berjalan.
+
 ## Google OAuth
 
 Aktifkan provider Google di **Supabase Dashboard → Authentication → Providers →
