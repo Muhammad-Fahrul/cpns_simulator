@@ -50,6 +50,18 @@ export default async function Home() {
                 >
                   Riwayat
                 </Link>
+                <Link
+                  href="/contributor/apply"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                >
+                  Contributor
+                </Link>
+                <Link
+                  href="/notifications"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                >
+                  Notifikasi
+                </Link>
                 <form action={logout}>
                   <button
                     type="submit"

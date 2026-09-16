@@ -313,3 +313,117 @@ export async function rejectQuestion(formData: FormData) {
 
   revalidatePath('/admin');
 }
+
+export async function applyAsContributor(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  const namaLengkap = String(formData.get('nama_lengkap') ?? '').trim();
+  const categories = formData.getAll('kategori_diminati').map(String);
+  const sumberTahuApp = String(formData.get('sumber_tahu_app') ?? '');
+  const alasan = String(formData.get('alasan') ?? '').trim();
+  const validCategories = ['TWK', 'TIU', 'TKP'];
+  const validSources = ['teman', 'media_sosial', 'komunitas', 'lainnya'];
+
+  if (
+    !namaLengkap ||
+    !categories.length ||
+    categories.some((category) => !validCategories.includes(category)) ||
+    !validSources.includes(sumberTahuApp) ||
+    !alasan
+  ) {
+    throw new Error('Semua field wajib diisi dengan nilai yang valid.');
+  }
+
+  const { data: pendingApplication } = await supabase
+    .from('contributor_applications')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('status', 'pending')
+    .maybeSingle();
+
+  if (pendingApplication) {
+    throw new Error('Anda masih memiliki pengajuan contributor yang sedang diproses.');
+  }
+
+  const { error } = await supabase.from('contributor_applications').insert({
+    user_id: user.id,
+    nama_lengkap: namaLengkap,
+    kategori_diminati: categories,
+    sumber_tahu_app: sumberTahuApp,
+    alasan,
+  });
+
+  if (error) {
+    throw new Error(`Gagal mengirim pengajuan: ${error.message}`);
+  }
+
+  revalidatePath('/contributor/apply');
+  redirect('/contributor/apply?submitted=1');
+}
+
+export async function submitContributorQuestion(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  const values = {
+    category_id: String(formData.get('category_id') ?? ''),
+    question: String(formData.get('question') ?? '').trim(),
+    option_a: String(formData.get('option_a') ?? '').trim(),
+    option_b: String(formData.get('option_b') ?? '').trim(),
+    option_c: String(formData.get('option_c') ?? '').trim(),
+    option_d: String(formData.get('option_d') ?? '').trim(),
+    option_e: String(formData.get('option_e') ?? '').trim(),
+    kunci_jawaban: String(formData.get('kunci_jawaban') ?? ''),
+    explanation: String(formData.get('explanation') ?? '').trim() || null,
+  };
+
+  if (
+    !values.category_id ||
+    !values.question ||
+    !values.option_a ||
+    !values.option_b ||
+    !values.option_c ||
+    !values.option_d ||
+    !values.option_e ||
+    !['A', 'B', 'C', 'D', 'E'].includes(values.kunci_jawaban)
+  ) {
+    throw new Error('Semua field soal wajib diisi dengan nilai yang valid.');
+  }
+
+  const { data: approvedApplication } = await supabase
+    .from('contributor_applications')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('status', 'approved')
+    .maybeSingle();
+
+  if (!approvedApplication) {
+    redirect('/contributor/apply');
+  }
+
+  const { error } = await supabase.from('questions').insert({
+    ...values,
+    contributor_id: user.id,
+    status: 'pending_review',
+    submitted_at: new Date().toISOString(),
+  });
+
+  if (error) {
+    throw new Error(`Gagal mengirim soal: ${error.message}`);
+  }
+
+  redirect('/contributor/questions/new?submitted=1');
+}
