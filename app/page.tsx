@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 
 import { logout, requestQuestionAccess } from '@/app/actions';
 import NotificationBell from '@/components/NotificationBell';
@@ -9,6 +10,19 @@ export default async function Home() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (user) {
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (profileError) {
+      throw new Error(`Gagal memuat profil pengguna: ${profileError.message}`);
+    }
+    if (profile?.role === 'superuser') {
+      redirect('/admin');
+    }
+  }
   const metadata = user?.user_metadata;
   const name = metadata?.full_name ?? metadata?.name ?? user?.email ?? 'Pengguna';
   const avatarUrl = metadata?.avatar_url ?? metadata?.picture;

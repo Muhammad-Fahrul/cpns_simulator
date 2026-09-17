@@ -320,7 +320,19 @@ export default async function AdminPage() {
                     {question.subcategory && (
                       <p className="mt-1 text-xs text-slate-500">Subkategori: {question.subcategory}</p>
                     )}
-                    <p className="mt-2 text-xs text-slate-500">Contributor: {profileById.get(question.contributor_id ?? '')?.nama ?? '-'}</p>
+                    <p className="mt-2 text-xs text-slate-500">
+                      Contributor:{' '}
+                      {question.contributor_id ? (
+                        <Link
+                          href={`/admin/review/${question.contributor_id}`}
+                          className="font-semibold text-blue-700 hover:underline"
+                        >
+                          {profileById.get(question.contributor_id)?.nama ?? 'Contributor'}
+                        </Link>
+                      ) : (
+                        '-'
+                      )}
+                    </p>
                     {question.konteks && (
                       <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
                         <strong>Konteks:</strong> {question.konteks}
