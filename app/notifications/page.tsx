@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import { markNotificationAsRead } from '@/app/actions';
+import { getNotificationDestination } from '@/lib/notifications';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function NotificationsPage() {
@@ -37,19 +39,27 @@ export default async function NotificationsPage() {
           </Link>
         </div>
         <div className="mt-8 space-y-3">
-          {notifications.map((notification) => (
-            <article
-              key={notification.id}
-              className={`rounded-lg border p-4 ${
-                notification.is_read ? 'bg-white' : 'border-blue-200 bg-blue-50'
-              }`}
-            >
-              <p className="text-slate-800">{notification.message}</p>
-              <p className="mt-2 text-xs text-slate-500">
-                {new Date(notification.created_at).toLocaleString('id-ID')}
-              </p>
-            </article>
-          ))}
+          {notifications.map((notification) => {
+            const destination = getNotificationDestination(notification);
+            return (
+              <form key={notification.id} action={markNotificationAsRead}>
+                <input type="hidden" name="notificationId" value={notification.id} />
+                <input type="hidden" name="redirectTo" value={destination} />
+                <button
+                  type="submit"
+                  className={`w-full rounded-lg border p-4 text-left ${
+                    notification.is_read ? 'border-slate-200 bg-white' : 'border-blue-200 bg-blue-50'
+                  }`}
+                >
+                  <p className="text-slate-800">{notification.message}</p>
+                  <div className="mt-2 flex items-center justify-between gap-3 text-xs text-slate-500">
+                    <span>{new Date(notification.created_at).toLocaleString('id-ID')}</span>
+                    {!notification.is_read && <span className="rounded-full bg-blue-600 px-2 py-1 text-[10px] font-semibold text-white">Baru</span>}
+                  </div>
+                </button>
+              </form>
+            );
+          })}
           {!notifications.length && (
             <p className="text-center text-slate-500">Belum ada notifikasi.</p>
           )}

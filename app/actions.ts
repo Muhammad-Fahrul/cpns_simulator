@@ -4,6 +4,72 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 
 import { createClient } from '@/lib/supabase/server';
+import { isSuperuser } from '@/lib/auth/roles';
+import { calculateScore } from '@/lib/quiz';
+
+const MAX_TEXT_LENGTH = 2000;
+const MAX_REASON_LENGTH = 500;
+const MAX_NAME_LENGTH = 120;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const actionRateLimits = new Map<string, number>();
+
+function normalizeText(value: unknown, fieldName: string, maxLength = MAX_TEXT_LENGTH) {
+  const text = String(value ?? '').trim();
+
+  if (!text) {
+    throw new Error(`${fieldName} wajib diisi.`);
+  }
+
+  if (text.length > maxLength) {
+    throw new Error(`${fieldName} terlalu panjang.`);
+  }
+
+  return text;
+}
+
+function assertRateLimit(userId: string, actionName: string) {
+  const key = `${actionName}:${userId}`;
+  const now = Date.now();
+  const lastAttemptAt = actionRateLimits.get(key) ?? 0;
+
+  if (lastAttemptAt && now - lastAttemptAt < RATE_LIMIT_WINDOW_MS) {
+    throw new Error('Terlalu sering mencoba. Mohon tunggu beberapa saat sebelum mencoba lagi.');
+  }
+
+  actionRateLimits.set(key, now);
+}
+
+function validateAnswerPayload(answers: SubmittedAnswer[] | undefined) {
+  if (!Array.isArray(answers) || answers.length === 0) {
+    throw new Error('Tidak ada soal untuk disubmit.');
+  }
+
+  const seenQuestionIds = new Set<string>();
+
+  answers.forEach((answer, index) => {
+    if (!answer || typeof answer !== 'object') {
+      throw new Error(`Jawaban soal ke-${index + 1} tidak valid.`);
+    }
+
+    const questionId = String(answer.questionId ?? '').trim();
+    if (!questionId || questionId.length > 128) {
+      throw new Error(`ID soal ke-${index + 1} tidak valid.`);
+    }
+
+    if (seenQuestionIds.has(questionId)) {
+      throw new Error('Terdapat duplikasi soal dalam payload jawaban.');
+    }
+
+    seenQuestionIds.add(questionId);
+
+    const selectedAnswer = answer.selectedAnswer;
+    if (selectedAnswer !== null && !['A', 'B', 'C', 'D', 'E'].includes(selectedAnswer)) {
+      throw new Error(`Jawaban soal ke-${index + 1} tidak valid.`);
+    }
+  });
+
+  return answers;
+}
 
 async function requireSuperuser() {
   const supabase = await createClient();
@@ -21,7 +87,7 @@ async function requireSuperuser() {
     .eq('id', user.id)
     .single();
 
-  if (error || profile?.role !== 'superuser') {
+  if (error || !isSuperuser(profile?.role)) {
     redirect('/');
   }
 
@@ -32,6 +98,113 @@ type SubmittedAnswer = {
   questionId: string;
   selectedAnswer: 'A' | 'B' | 'C' | 'D' | 'E' | null;
 };
+
+type AccessNotificationType =
+  | 'question_access_requested'
+  | 'question_access_approved'
+  | 'question_access_rejected'
+  | 'question_access_revoked';
+
+async function createNotification(
+  userId: string,
+  type:
+    | 'contributor_approved'
+    | 'contributor_rejected'
+    | 'question_approved'
+    | 'question_rejected'
+    | 'question_needs_reapproval',
+  message: string,
+  relatedId?: string | null,
+) {
+  const supabase = await createClient();
+
+  const { error } = await supabase.from('notifications').insert({
+    user_id: userId,
+    type,
+    message,
+    related_id: relatedId ?? null,
+  });
+
+  if (error) {
+    throw new Error(`Gagal membuat notifikasi: ${error.message}`);
+  }
+}
+
+async function requireUser() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  return { supabase, user };
+}
+
+async function notifyQuestionAccess(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  requestId: string,
+  recipientId: string,
+  type: AccessNotificationType,
+  message: string,
+) {
+  const { error } = await supabase.rpc('notify_question_access', {
+    p_request_id: requestId,
+    p_recipient_id: recipientId,
+    p_type: type,
+    p_message: message,
+  });
+
+  if (error) {
+    throw new Error(`Gagal membuat notifikasi akses: ${error.message}`);
+  }
+}
+
+export async function markNotificationAsRead(input: FormData | { notificationId?: string; redirectTo?: string }) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  const notificationId =
+    typeof input === 'string'
+      ? input
+      : input instanceof FormData
+        ? String(input.get('notificationId') ?? '')
+        : String(input.notificationId ?? '');
+
+  const redirectTo =
+    typeof input === 'object' && !(input instanceof FormData)
+      ? String(input.redirectTo ?? '/notifications')
+      : String((input as FormData).get('redirectTo') ?? '/notifications');
+
+  if (!notificationId) {
+    throw new Error('Notification ID wajib diisi.');
+  }
+
+  const { error } = await supabase
+    .from('notifications')
+    .update({ is_read: true })
+    .eq('id', notificationId)
+    .eq('user_id', user.id);
+
+  if (error) {
+    throw new Error(`Gagal menandai notifikasi dibaca: ${error.message}`);
+  }
+
+  revalidatePath('/notifications');
+  revalidatePath('/');
+
+  if (redirectTo) {
+    redirect(redirectTo);
+  }
+}
 
 export async function logout() {
   const supabase = await createClient();
@@ -46,6 +219,7 @@ export async function logout() {
 
 export async function submitAttempt(input: {
   categoryCode: string;
+  clusterOwnerId: string | null;
   answers: SubmittedAnswer[];
 }) {
   const supabase = await createClient();
@@ -57,44 +231,61 @@ export async function submitAttempt(input: {
     redirect('/login');
   }
 
+  const categoryCode = normalizeText(input?.categoryCode, 'Kategori', 16).toUpperCase();
+  const clusterOwnerId = String(input?.clusterOwnerId ?? '').trim();
+  const validAnswers = validateAnswerPayload(input?.answers);
+
   const { data: category, error: categoryError } = await supabase
     .from('categories')
     .select('id, code')
-    .eq('code', input.categoryCode)
+    .eq('code', categoryCode)
     .single();
 
   if (categoryError || !category) {
     throw new Error('Kategori latihan tidak ditemukan.');
   }
 
-  const questionIds = input.answers.map((answer) => answer.questionId);
-  if (questionIds.length === 0) {
-    throw new Error('Tidak ada soal untuk disubmit.');
+  const questionIds = validAnswers.map((answer) => answer.questionId);
+
+  let questionsQuery = supabase
+    .from('questions')
+    .select('id, kunci_jawaban, contributor_id, category_id')
+    .eq('category_id', category.id)
+    .eq('status', 'approved')
+    .in('id', questionIds);
+
+  if (clusterOwnerId === 'public') {
+    questionsQuery = questionsQuery.is('contributor_id', null);
+  } else if (clusterOwnerId) {
+    questionsQuery = questionsQuery.eq('contributor_id', clusterOwnerId);
+  } else {
+    throw new Error('Cluster soal wajib dipilih.');
   }
 
-  const { data: questions, error: questionsError } = await supabase
-    .from('questions')
-    .select('id, kunci_jawaban')
-    .eq('category_id', category.id)
-    .in('id', questionIds);
+  const { data: questions, error: questionsError } = await questionsQuery;
 
   if (questionsError) {
     throw new Error(`Gagal memuat kunci jawaban: ${questionsError.message}`);
   }
 
-  if (!questions || questions.length !== questionIds.length) {
-    throw new Error('Data soal yang dikirim tidak valid.');
+  if (
+    !questions ||
+    questions.length !== questionIds.length ||
+    questions.some((question) => question.category_id !== category.id)
+  ) {
+    throw new Error('Soal tidak termasuk cluster yang Anda akses.');
   }
 
   const questionKeys = new Map(
     questions.map((question) => [question.id, question.kunci_jawaban]),
   );
-  const correctAnswers = input.answers.reduce(
-    (total, answer) =>
-      total + (questionKeys.get(answer.questionId) === answer.selectedAnswer ? 1 : 0),
-    0,
+  const result = calculateScore(
+    validAnswers.map((answer) => ({
+      selectedAnswer: answer.selectedAnswer,
+      correctAnswer: questionKeys.get(answer.questionId)!,
+    })),
   );
-  const score = Math.round((correctAnswers / questions.length) * 100 * 100) / 100;
+  const { correctAnswers, score } = result;
 
   const { data: attempt, error: attemptError } = await supabase
     .from('attempts')
@@ -114,7 +305,7 @@ export async function submitAttempt(input: {
   }
 
   const { error: answersError } = await supabase.from('attempt_answers').insert(
-    input.answers.map((answer) => ({
+    validAnswers.map((answer) => ({
       attempt_id: attempt.id,
       question_id: answer.questionId,
       selected_answer: answer.selectedAnswer,
@@ -127,6 +318,162 @@ export async function submitAttempt(input: {
   }
 
   redirect(`/result/${attempt.id}`);
+}
+
+export async function requestQuestionAccess(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const ownerId = String(formData.get('ownerId') ?? '').trim();
+  const categoryId = String(formData.get('categoryId') ?? '').trim();
+
+  if (!ownerId || !categoryId || ownerId === 'public' || ownerId === user.id) {
+    throw new Error('Cluster soal tidak valid.');
+  }
+
+  const { data: cluster, error: clusterError } = await supabase
+    .from('question_clusters')
+    .select('owner_id, category_id, owner_name, category_code')
+    .eq('owner_id', ownerId)
+    .eq('category_id', categoryId)
+    .maybeSingle();
+
+  if (clusterError || !cluster) {
+    throw new Error('Cluster soal tidak ditemukan.');
+  }
+
+  const { data: existing, error: existingError } = await supabase
+    .from('question_access_requests')
+    .select('id, status')
+    .eq('owner_id', ownerId)
+    .eq('requester_id', user.id)
+    .eq('category_id', categoryId)
+    .maybeSingle();
+
+  if (existingError) {
+    throw new Error(`Gagal memuat status akses: ${existingError.message}`);
+  }
+
+  if (existing?.status === 'approved') {
+    revalidatePath('/');
+    return;
+  }
+
+  let requestId = existing?.id;
+  if (existing) {
+    const { error } = await supabase
+      .from('question_access_requests')
+      .update({
+        status: 'pending',
+        requested_at: new Date().toISOString(),
+        decided_at: null,
+        decided_by: null,
+      })
+      .eq('id', existing.id)
+      .eq('requester_id', user.id);
+    if (error) {
+      throw new Error(`Gagal mengajukan akses: ${error.message}`);
+    }
+  } else {
+    const { data: inserted, error } = await supabase
+      .from('question_access_requests')
+      .insert({
+        owner_id: ownerId,
+        requester_id: user.id,
+        category_id: categoryId,
+      })
+      .select('id')
+      .single();
+    if (error || !inserted) {
+      throw new Error(`Gagal mengajukan akses: ${error?.message ?? 'unknown error'}`);
+    }
+    requestId = inserted.id;
+  }
+
+  await notifyQuestionAccess(
+    supabase,
+    requestId!,
+    ownerId,
+    'question_access_requested',
+    `Pengguna meminta akses ke cluster soal ${cluster.category_code} Anda.`,
+  );
+
+  revalidatePath('/');
+  revalidatePath('/contributor/access');
+}
+
+async function updateQuestionAccess(
+  formData: FormData,
+  status: 'approved' | 'rejected' | 'revoked',
+) {
+  const { supabase, user } = await requireUser();
+  const requestId = String(formData.get('requestId') ?? '').trim();
+
+  if (!requestId) {
+    throw new Error('Request ID wajib diisi.');
+  }
+
+  const { data: request, error: requestError } = await supabase
+    .from('question_access_requests')
+    .select('id, owner_id, requester_id, category_id, status')
+    .eq('id', requestId)
+    .eq('owner_id', user.id)
+    .single();
+
+  if (requestError || !request) {
+    throw new Error('Permintaan akses tidak ditemukan.');
+  }
+
+  if (status !== 'revoked' && request.status !== 'pending') {
+    throw new Error('Permintaan akses sudah diproses.');
+  }
+
+  const { error } = await supabase
+    .from('question_access_requests')
+    .update({
+      status,
+      decided_at: new Date().toISOString(),
+      decided_by: user.id,
+    })
+    .eq('id', requestId)
+    .eq('owner_id', user.id);
+
+  if (error) {
+    throw new Error(`Gagal memperbarui akses: ${error.message}`);
+  }
+
+  const messages = {
+    approved: 'Permintaan akses Anda telah disetujui.',
+    rejected: 'Permintaan akses Anda ditolak oleh pemilik cluster.',
+    revoked: 'Akses Anda ke cluster soal telah dicabut oleh pemilik cluster.',
+  } as const;
+  const types = {
+    approved: 'question_access_approved',
+    rejected: 'question_access_rejected',
+    revoked: 'question_access_revoked',
+  } as const;
+
+  await notifyQuestionAccess(
+    supabase,
+    requestId,
+    request.requester_id,
+    types[status],
+    messages[status],
+  );
+
+  revalidatePath('/');
+  revalidatePath('/contributor/access');
+  revalidatePath('/quiz/[category]', 'page');
+}
+
+export async function approveQuestionAccess(formData: FormData) {
+  return updateQuestionAccess(formData, 'approved');
+}
+
+export async function rejectQuestionAccess(formData: FormData) {
+  return updateQuestionAccess(formData, 'rejected');
+}
+
+export async function revokeQuestionAccess(formData: FormData) {
+  return updateQuestionAccess(formData, 'revoked');
 }
 
 export async function approveContributorApplication(formData: FormData) {
@@ -158,16 +505,12 @@ export async function approveContributorApplication(formData: FormData) {
     throw new Error(`Gagal menyetujui application: ${error.message}`);
   }
 
-  const { error: notificationError } = await supabase.from('notifications').insert({
-    user_id: application.user_id,
-    type: 'contributor_approved',
-    message: 'Pengajuan contributor Anda telah disetujui.',
-    related_id: applicationId,
-  });
-
-  if (notificationError) {
-    throw new Error(`Gagal membuat notifikasi: ${notificationError.message}`);
-  }
+  await createNotification(
+    application.user_id,
+    'contributor_approved',
+    'Pengajuan contributor Anda telah disetujui.',
+    applicationId,
+  );
 
   revalidatePath('/admin');
 }
@@ -175,10 +518,10 @@ export async function approveContributorApplication(formData: FormData) {
 export async function rejectContributorApplication(formData: FormData) {
   const { supabase, user } = await requireSuperuser();
   const applicationId = String(formData.get('applicationId') ?? '');
-  const rejectionReason = String(formData.get('rejectionReason') ?? '').trim();
+  const rejectionReason = normalizeText(formData.get('rejectionReason'), 'Alasan penolakan', MAX_REASON_LENGTH);
 
-  if (!applicationId || !rejectionReason) {
-    throw new Error('Alasan penolakan wajib diisi.');
+  if (!applicationId) {
+    throw new Error('Application ID wajib diisi.');
   }
 
   const { data: application, error: applicationError } = await supabase
@@ -206,16 +549,12 @@ export async function rejectContributorApplication(formData: FormData) {
     throw new Error(`Gagal menolak application: ${error.message}`);
   }
 
-  const { error: notificationError } = await supabase.from('notifications').insert({
-    user_id: application.user_id,
-    type: 'contributor_rejected',
-    message: `Pengajuan contributor ditolak: ${rejectionReason}`,
-    related_id: applicationId,
-  });
-
-  if (notificationError) {
-    throw new Error(`Gagal membuat notifikasi: ${notificationError.message}`);
-  }
+  await createNotification(
+    application.user_id,
+    'contributor_rejected',
+    `Pengajuan contributor ditolak: ${rejectionReason}`,
+    applicationId,
+  );
 
   revalidatePath('/admin');
 }
@@ -249,16 +588,12 @@ export async function approveQuestion(formData: FormData) {
   }
 
   if (question.contributor_id) {
-    const { error: notificationError } = await supabase.from('notifications').insert({
-      user_id: question.contributor_id,
-      type: 'question_approved',
-      message: 'Soal Anda telah disetujui.',
-      related_id: questionId,
-    });
-
-    if (notificationError) {
-      throw new Error(`Gagal membuat notifikasi: ${notificationError.message}`);
-    }
+    await createNotification(
+      question.contributor_id,
+      'question_approved',
+      'Soal Anda telah disetujui.',
+      questionId,
+    );
   }
 
   revalidatePath('/admin');
@@ -267,10 +602,10 @@ export async function approveQuestion(formData: FormData) {
 export async function rejectQuestion(formData: FormData) {
   const { supabase, user } = await requireSuperuser();
   const questionId = String(formData.get('questionId') ?? '');
-  const rejectionReason = String(formData.get('rejectionReason') ?? '').trim();
+  const rejectionReason = normalizeText(formData.get('rejectionReason'), 'Alasan penolakan', MAX_REASON_LENGTH);
 
-  if (!questionId || !rejectionReason) {
-    throw new Error('Alasan penolakan wajib diisi.');
+  if (!questionId) {
+    throw new Error('Question ID wajib diisi.');
   }
 
   const { data: question, error: questionError } = await supabase
@@ -299,19 +634,69 @@ export async function rejectQuestion(formData: FormData) {
   }
 
   if (question.contributor_id) {
-    const { error: notificationError } = await supabase.from('notifications').insert({
-      user_id: question.contributor_id,
-      type: 'question_rejected',
-      message: `Soal Anda ditolak: ${rejectionReason}`,
-      related_id: questionId,
-    });
-
-    if (notificationError) {
-      throw new Error(`Gagal membuat notifikasi: ${notificationError.message}`);
-    }
+    await createNotification(
+      question.contributor_id,
+      'question_rejected',
+      `Soal Anda ditolak: ${rejectionReason}`,
+      questionId,
+    );
   }
 
   revalidatePath('/admin');
+}
+
+export async function flagQuestionNeedsReapproval(questionId: string, reason?: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  const normalizedQuestionId = String(questionId ?? '').trim();
+  if (!normalizedQuestionId) {
+    throw new Error('Question ID wajib diisi.');
+  }
+
+  const { data: question, error: questionError } = await supabase
+    .from('questions')
+    .select('contributor_id')
+    .eq('id', normalizedQuestionId)
+    .single();
+
+  if (questionError || !question) {
+    throw new Error('Soal tidak ditemukan.');
+  }
+
+  const detail = reason ? `: ${reason}` : '.';
+
+  const { error: updateError } = await supabase
+    .from('questions')
+    .update({
+      status: 'pending_review',
+      rejection_reason: reason ?? null,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: user.id,
+    })
+    .eq('id', normalizedQuestionId);
+
+  if (updateError) {
+    throw new Error(`Gagal mengembalikan status soal ke pending review: ${updateError.message}`);
+  }
+
+  if (question.contributor_id) {
+    await createNotification(
+      question.contributor_id,
+      'question_needs_reapproval',
+      `Soal Anda perlu direview ulang${detail}`,
+      normalizedQuestionId,
+    );
+  }
+
+  revalidatePath('/contributor/questions/new');
+  revalidatePath('/notifications');
 }
 
 export async function applyAsContributor(formData: FormData) {
@@ -324,21 +709,29 @@ export async function applyAsContributor(formData: FormData) {
     redirect('/login');
   }
 
-  const namaLengkap = String(formData.get('nama_lengkap') ?? '').trim();
-  const categories = formData.getAll('kategori_diminati').map(String);
-  const sumberTahuApp = String(formData.get('sumber_tahu_app') ?? '');
-  const alasan = String(formData.get('alasan') ?? '').trim();
+  assertRateLimit(user.id, 'contributor-apply');
+
+  const namaLengkap = normalizeText(formData.get('nama_lengkap'), 'Nama lengkap', MAX_NAME_LENGTH);
+  const categories = formData
+    .getAll('kategori_diminati')
+    .map((value) => String(value).trim())
+    .filter(Boolean);
+  const uniqueCategories = [...new Set(categories)];
+  const sumberTahuApp = normalizeText(formData.get('sumber_tahu_app'), 'Sumber tahu aplikasi', 64);
+  const alasan = normalizeText(formData.get('alasan'), 'Alasan', 2000);
   const validCategories = ['TWK', 'TIU', 'TKP'];
   const validSources = ['teman', 'media_sosial', 'komunitas', 'lainnya'];
 
-  if (
-    !namaLengkap ||
-    !categories.length ||
-    categories.some((category) => !validCategories.includes(category)) ||
-    !validSources.includes(sumberTahuApp) ||
-    !alasan
-  ) {
-    throw new Error('Semua field wajib diisi dengan nilai yang valid.');
+  if (!uniqueCategories.length || uniqueCategories.some((category) => !validCategories.includes(category))) {
+    throw new Error('Kategori yang diminati tidak valid.');
+  }
+
+  if (!validSources.includes(sumberTahuApp)) {
+    throw new Error('Sumber tahu aplikasi tidak valid.');
+  }
+
+  if (uniqueCategories.length > 3) {
+    throw new Error('Maksimal 3 kategori yang dipilih.');
   }
 
   const { data: pendingApplication } = await supabase
@@ -355,7 +748,7 @@ export async function applyAsContributor(formData: FormData) {
   const { error } = await supabase.from('contributor_applications').insert({
     user_id: user.id,
     nama_lengkap: namaLengkap,
-    kategori_diminati: categories,
+    kategori_diminati: uniqueCategories,
     sumber_tahu_app: sumberTahuApp,
     alasan,
   });
@@ -378,29 +771,34 @@ export async function submitContributorQuestion(formData: FormData) {
     redirect('/login');
   }
 
-  const values = {
-    category_id: String(formData.get('category_id') ?? ''),
-    question: String(formData.get('question') ?? '').trim(),
-    option_a: String(formData.get('option_a') ?? '').trim(),
-    option_b: String(formData.get('option_b') ?? '').trim(),
-    option_c: String(formData.get('option_c') ?? '').trim(),
-    option_d: String(formData.get('option_d') ?? '').trim(),
-    option_e: String(formData.get('option_e') ?? '').trim(),
-    kunci_jawaban: String(formData.get('kunci_jawaban') ?? ''),
-    explanation: String(formData.get('explanation') ?? '').trim() || null,
-  };
+  assertRateLimit(user.id, 'question-submit');
 
-  if (
-    !values.category_id ||
-    !values.question ||
-    !values.option_a ||
-    !values.option_b ||
-    !values.option_c ||
-    !values.option_d ||
-    !values.option_e ||
-    !['A', 'B', 'C', 'D', 'E'].includes(values.kunci_jawaban)
-  ) {
-    throw new Error('Semua field soal wajib diisi dengan nilai yang valid.');
+  const categoryId = normalizeText(formData.get('category_id'), 'Kategori soal', 128);
+  const question = normalizeText(formData.get('question'), 'Pertanyaan', 2500);
+  const optionA = normalizeText(formData.get('option_a'), 'Pilihan A', 500);
+  const optionB = normalizeText(formData.get('option_b'), 'Pilihan B', 500);
+  const optionC = normalizeText(formData.get('option_c'), 'Pilihan C', 500);
+  const optionD = normalizeText(formData.get('option_d'), 'Pilihan D', 500);
+  const optionE = normalizeText(formData.get('option_e'), 'Pilihan E', 500);
+  const kunciJawaban = String(formData.get('kunci_jawaban') ?? '').trim().toUpperCase();
+  const explanation = String(formData.get('explanation') ?? '').trim();
+
+  if (!['A', 'B', 'C', 'D', 'E'].includes(kunciJawaban)) {
+    throw new Error('Jawaban kunci tidak valid.');
+  }
+
+  if (explanation && explanation.length > 5000) {
+    throw new Error('Penjelasan terlalu panjang.');
+  }
+
+  const { data: category, error: categoryError } = await supabase
+    .from('categories')
+    .select('id')
+    .eq('id', categoryId)
+    .maybeSingle();
+
+  if (categoryError || !category) {
+    throw new Error('Kategori soal tidak valid.');
   }
 
   const { data: approvedApplication } = await supabase
@@ -415,7 +813,15 @@ export async function submitContributorQuestion(formData: FormData) {
   }
 
   const { error } = await supabase.from('questions').insert({
-    ...values,
+    category_id: category.id,
+    question,
+    option_a: optionA,
+    option_b: optionB,
+    option_c: optionC,
+    option_d: optionD,
+    option_e: optionE,
+    kunci_jawaban: kunciJawaban,
+    explanation: explanation || null,
     contributor_id: user.id,
     status: 'pending_review',
     submitted_at: new Date().toISOString(),

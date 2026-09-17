@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { logout, submitContributorQuestion } from '@/app/actions';
@@ -48,7 +49,12 @@ export default async function NewContributorQuestionPage({
             <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">Contributor</p>
             <h1 className="mt-2 text-3xl font-bold text-slate-900">Submit soal baru</h1>
           </div>
-          <form action={logout}><button type="submit" className="rounded-lg border px-4 py-2 text-sm">Logout</button></form>
+          <div className="flex gap-2">
+            <Link href="/contributor/access" className="rounded-lg border px-4 py-2 text-sm">
+              Kelola akses
+            </Link>
+            <form action={logout}><button type="submit" className="rounded-lg border px-4 py-2 text-sm">Logout</button></form>
+          </div>
         </div>
         {submitted === '1' && (
           <p className="mt-6 rounded-lg bg-emerald-50 p-4 text-emerald-800">

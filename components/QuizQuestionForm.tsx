@@ -16,6 +16,7 @@ type QuizQuestion = {
 
 type QuizQuestionFormProps = {
   categoryCode: string;
+  clusterOwnerId: string | null;
   questions: QuizQuestion[];
 };
 
@@ -24,6 +25,7 @@ type Answer = (typeof options)[number];
 
 export default function QuizQuestionForm({
   categoryCode,
+  clusterOwnerId,
   questions,
 }: QuizQuestionFormProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -46,6 +48,7 @@ export default function QuizQuestionForm({
     try {
       await submitAttempt({
         categoryCode,
+        clusterOwnerId,
         answers: questions.map((question) => ({
           questionId: question.id,
           selectedAnswer: answers[question.id] ?? null,

@@ -21,7 +21,7 @@ export async function GET() {
 
   if (error) {
     return NextResponse.json(
-      { connected: false, error: error.message },
+      { connected: false, error: 'supabase_auth_unavailable' },
       { status: 503 },
     );
   }

@@ -58,11 +58,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
     .map((answer) => ({
       answer,
       question: questionsById.get(answer.question_id),
-    }))
-    .filter(
-      (item): item is typeof item & { question: NonNullable<typeof item.question> } =>
-        Boolean(item.question),
-    );
+    }));
   const incorrectAnswers = attempt.total_questions - attempt.correct_answers;
 
   return (
@@ -93,11 +89,18 @@ export default async function ResultPage({ params }: ResultPageProps) {
           <h2 className="text-2xl font-bold text-slate-900">Review jawaban</h2>
           {reviewItems.map(({ answer, question }, index) => (
             <article
-              key={question.id}
+              key={answer.question_id}
               className={`rounded-xl border-l-4 bg-white p-6 shadow-sm ${
                 answer.is_correct ? 'border-emerald-500' : 'border-red-500'
               }`}
             >
+              {!question ? (
+                <p className="font-semibold text-slate-700">
+                  Soal {index + 1} tidak lagi tersedia karena akses ke cluster telah
+                  dicabut atau soal dihapus. Nilai attempt tetap tersimpan.
+                </p>
+              ) : (
+                <>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <p className="font-semibold text-slate-900">
                   Soal {index + 1}. {question.question}
@@ -125,6 +128,8 @@ export default async function ResultPage({ params }: ResultPageProps) {
                 <p className="mt-4 border-t border-slate-100 pt-4 text-sm text-slate-600">
                   <strong>Pembahasan:</strong> {question.explanation}
                 </p>
+              )}
+                </>
               )}
             </article>
           ))}
