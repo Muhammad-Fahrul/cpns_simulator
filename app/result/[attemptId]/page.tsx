@@ -33,7 +33,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
     : attempt.categories;
   const { data: submittedAnswers, error: answersError } = await supabase
     .from('attempt_answers')
-    .select('question_id, selected_answer, is_correct')
+    .select('question_id, selected_option_id, is_correct, skor_diperoleh')
     .eq('attempt_id', attempt.id)
     .order('answered_at');
 
@@ -45,7 +45,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
   const { data: questions, error: questionsError } = questionIds.length
     ? await supabase
         .from('questions')
-        .select('id, question, kunci_jawaban, explanation')
+        .select('id, pertanyaan, pembahasan, question_options(id, label, teks, is_kunci_jawaban)')
         .in('id', questionIds)
     : { data: [], error: null };
 
@@ -103,7 +103,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
                 <>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <p className="font-semibold text-slate-900">
-                  Soal {index + 1}. {question.question}
+                  Soal {index + 1}. {question.pertanyaan}
                 </p>
                 <span
                   className={`rounded-full px-3 py-1 text-sm font-semibold ${
@@ -118,15 +118,22 @@ export default async function ResultPage({ params }: ResultPageProps) {
               <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
                 <p className="rounded-lg bg-slate-50 p-3 text-slate-700">
                   Jawaban Anda:{' '}
-                  <strong>{answer.selected_answer ?? 'Tidak dijawab'}</strong>
+                  <strong>
+                    {answer.selected_option_id
+                      ? question.question_options.find((option) => option.id === answer.selected_option_id)?.label ?? 'Tidak diketahui'
+                      : 'Tidak dijawab'}
+                  </strong>
                 </p>
                 <p className="rounded-lg bg-blue-50 p-3 text-blue-900">
-                  Kunci jawaban: <strong>{question.kunci_jawaban}</strong>
+                  Kunci jawaban:{' '}
+                  <strong>
+                    {question.question_options.find((option) => option.is_kunci_jawaban)?.label ?? '-'}
+                  </strong>
                 </p>
               </div>
-              {question.explanation && (
+              {question.pembahasan && (
                 <p className="mt-4 border-t border-slate-100 pt-4 text-sm text-slate-600">
-                  <strong>Pembahasan:</strong> {question.explanation}
+                  <strong>Pembahasan:</strong> {question.pembahasan}
                 </p>
               )}
                 </>

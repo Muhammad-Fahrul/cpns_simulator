@@ -6,12 +6,12 @@ import { submitAttempt } from '@/app/actions';
 
 type QuizQuestion = {
   id: string;
-  question: string;
-  option_a: string;
-  option_b: string;
-  option_c: string;
-  option_d: string;
-  option_e: string;
+  pertanyaan: string;
+  question_options: Array<{
+    id: string;
+    label: 'A' | 'B' | 'C' | 'D' | 'E';
+    teks: string;
+  }>;
 };
 
 type QuizQuestionFormProps = {
@@ -20,21 +20,18 @@ type QuizQuestionFormProps = {
   questions: QuizQuestion[];
 };
 
-const options = ['A', 'B', 'C', 'D', 'E'] as const;
-type Answer = (typeof options)[number];
-
 export default function QuizQuestionForm({
   categoryCode,
   clusterOwnerId,
   questions,
 }: QuizQuestionFormProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, Answer | null>>({});
+  const [answers, setAnswers] = useState<Record<string, string | null>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const currentQuestion = questions[currentIndex];
 
-  function selectAnswer(answer: Answer) {
+  function selectAnswer(answer: string) {
     setAnswers((currentAnswers) => ({
       ...currentAnswers,
       [currentQuestion.id]: answer,
@@ -51,7 +48,7 @@ export default function QuizQuestionForm({
         clusterOwnerId,
         answers: questions.map((question) => ({
           questionId: question.id,
-          selectedAnswer: answers[question.id] ?? null,
+          selectedOptionId: answers[question.id] ?? null,
         })),
       });
     } catch (error) {
@@ -82,26 +79,25 @@ export default function QuizQuestionForm({
       </div>
 
       <h2 className="text-xl font-semibold leading-relaxed text-slate-900">
-        {currentQuestion.question}
+        {currentQuestion.pertanyaan}
       </h2>
       <div className="mt-6 space-y-3">
-        {options.map((option) => {
-          const optionKey = `option_${option.toLowerCase()}` as keyof QuizQuestion;
-          const isSelected = answers[currentQuestion.id] === option;
+        {currentQuestion.question_options.map((option) => {
+          const isSelected = answers[currentQuestion.id] === option.id;
 
           return (
             <button
-              key={option}
+              key={option.id}
               type="button"
-              onClick={() => selectAnswer(option)}
+              onClick={() => selectAnswer(option.id)}
               className={`flex w-full items-start gap-3 rounded-lg border p-4 text-left transition ${
                 isSelected
                   ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600'
                   : 'border-slate-200 hover:border-blue-300'
               }`}
             >
-              <span className="font-semibold text-blue-700">{option}.</span>
-              <span className="text-slate-700">{currentQuestion[optionKey]}</span>
+              <span className="font-semibold text-blue-700">{option.label}.</span>
+              <span className="text-slate-700">{option.teks}</span>
             </button>
           );
         })}

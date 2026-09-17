@@ -68,14 +68,14 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
     ? await (selectedOwner
         ? supabase
             .from('questions')
-            .select('id, question, option_a, option_b, option_c, option_d, option_e')
+            .select('id, pertanyaan, question_options(id, label, teks)')
             .eq('category_id', categoryData.id)
             .eq('contributor_id', selectedOwner)
             .eq('status', 'approved')
             .order('created_at')
         : supabase
             .from('questions')
-            .select('id, question, option_a, option_b, option_c, option_d, option_e')
+            .select('id, pertanyaan, question_options(id, label, teks)')
             .eq('category_id', categoryData.id)
             .is('contributor_id', null)
             .eq('status', 'approved')

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { logout, submitContributorQuestion } from '@/app/actions';
+import ContributorQuestionForm from '@/components/ContributorQuestionForm';
+import { logout } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
 
 type NewQuestionPageProps = {
@@ -61,39 +62,7 @@ export default async function NewContributorQuestionPage({
             Soal berhasil dikirim dan menunggu review superuser.
           </p>
         )}
-        <form action={submitContributorQuestion} className="mt-8 space-y-5">
-          <label className="block">
-            <span className="text-sm font-medium">Kategori</span>
-            <select required name="category_id" className="mt-1 w-full rounded-lg border p-3" defaultValue="">
-              <option value="" disabled>Pilih kategori</option>
-              {categories.map((category) => <option key={category.id} value={category.id}>{category.code} - {category.name}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium">Pertanyaan</span>
-            <textarea required name="question" rows={4} className="mt-1 w-full rounded-lg border p-3" />
-          </label>
-          {['a', 'b', 'c', 'd', 'e'].map((option) => (
-            <label key={option} className="block">
-              <span className="text-sm font-medium">Pilihan {option.toUpperCase()}</span>
-              <input required name={`option_${option}`} className="mt-1 w-full rounded-lg border p-3" />
-            </label>
-          ))}
-          <label className="block">
-            <span className="text-sm font-medium">Kunci jawaban</span>
-            <select required name="kunci_jawaban" defaultValue="" className="mt-1 w-full rounded-lg border p-3">
-              <option value="" disabled>Pilih kunci</option>
-              {['A', 'B', 'C', 'D', 'E'].map((option) => <option key={option}>{option}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium">Pembahasan (opsional)</span>
-            <textarea name="explanation" rows={4} className="mt-1 w-full rounded-lg border p-3" />
-          </label>
-          <button type="submit" className="w-full rounded-lg bg-blue-600 px-5 py-3 font-medium text-white">
-            Kirim untuk review
-          </button>
-        </form>
+        <ContributorQuestionForm categories={categories} />
       </div>
     </main>
   );

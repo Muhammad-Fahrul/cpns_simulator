@@ -61,10 +61,15 @@ export default async function AdminPage() {
       .order('applied_at', { ascending: true }),
     supabase
       .from('questions')
-      .select('id, question, contributor_id, submitted_at, status, categories(code, name)')
+      .select(
+        'id, pertanyaan, subcategory, konteks, pembahasan, image_url, image_alt_text, contributor_id, submitted_at, status, categories(code, name), question_options(id, label, teks, is_kunci_jawaban, indikator_kualitas, skor, urutan), question_images(id, image_url, label, urutan)',
+      )
       .eq('status', 'pending_review')
       .order('submitted_at', { ascending: true }),
-    supabase.from('questions').select('id, contributor_id, submitted_at, status'),
+    supabase
+      .from('questions')
+      .select('id, pertanyaan, contributor_id, submitted_at, status, categories(code, name)')
+      .order('submitted_at', { ascending: false }),
     supabase.from('attempt_answers').select('question_id, answered_at'),
   ]);
 
@@ -88,6 +93,12 @@ export default async function AdminPage() {
   const allQuestions = allQuestionsResult.data ?? [];
   const answers = answersResult.data ?? [];
   const profileById = new Map(profiles.map((item) => [item.id, item]));
+  const questionClusters = new Map<string, typeof allQuestions>();
+  allQuestions.forEach((question) => {
+    const cluster = questionClusters.get(question.contributor_id ?? 'unassigned') ?? [];
+    cluster.push(question);
+    questionClusters.set(question.contributor_id ?? 'unassigned', cluster);
+  });
 
   const attemptsByUser = new Map<string, typeof attempts>();
   attempts.forEach((attempt) => {
@@ -298,11 +309,86 @@ export default async function AdminPage() {
             <div className="mt-5 space-y-4">
               {pendingQuestions.map((question) => {
                 const category = Array.isArray(question.categories) ? question.categories[0] : question.categories;
+                const options = Array.isArray(question.question_options)
+                  ? [...question.question_options].sort((a, b) => a.urutan - b.urutan)
+                  : [];
+                const isTkp = category?.code === 'TKP';
                 return (
                   <div key={question.id} className="rounded-lg border p-4">
                     <p className="text-xs font-semibold uppercase text-blue-600">{category?.code ?? 'Kategori'}</p>
-                    <p className="mt-1 font-medium">{question.question}</p>
+                    <p className="mt-1 font-medium">{question.pertanyaan}</p>
+                    {question.subcategory && (
+                      <p className="mt-1 text-xs text-slate-500">Subkategori: {question.subcategory}</p>
+                    )}
                     <p className="mt-2 text-xs text-slate-500">Contributor: {profileById.get(question.contributor_id ?? '')?.nama ?? '-'}</p>
+                    {question.konteks && (
+                      <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+                        <strong>Konteks:</strong> {question.konteks}
+                      </div>
+                    )}
+                    {question.image_url && (
+                      <img
+                        src={question.image_url}
+                        alt={question.image_alt_text ?? 'Gambar soal'}
+                        className="mt-4 max-h-56 w-full rounded-lg border object-contain"
+                      />
+                    )}
+                    {question.question_images?.length > 0 && (
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {question.question_images
+                          .sort((a, b) => a.urutan - b.urutan)
+                          .map((image) => (
+                            <figure key={image.id}>
+                              <img
+                                src={image.image_url}
+                                alt={image.label ?? 'Gambar soal'}
+                                className="max-h-48 w-full rounded-lg border object-contain"
+                              />
+                              {image.label && <figcaption className="mt-1 text-xs text-slate-500">{image.label}</figcaption>}
+                            </figure>
+                          ))}
+                      </div>
+                    )}
+                    <div className="mt-4 space-y-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        {isTkp ? 'Respons dan skor TKP' : 'Pilihan jawaban · kunci ditandai'}
+                      </p>
+                      {options.map((option) => {
+                        const scoreClass = {
+                          1: 'border-red-200 bg-red-50 text-red-800',
+                          2: 'border-orange-200 bg-orange-50 text-orange-800',
+                          3: 'border-yellow-200 bg-yellow-50 text-yellow-800',
+                          4: 'border-lime-200 bg-lime-50 text-lime-800',
+                          5: 'border-green-200 bg-green-100 text-green-900',
+                        }[option.skor as 1 | 2 | 3 | 4 | 5] ?? 'border-slate-200 bg-slate-50 text-slate-700';
+                        return (
+                          <div
+                            key={option.id}
+                            className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-sm ${
+                              option.is_kunci_jawaban ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500' : scoreClass
+                            }`}
+                          >
+                            <div>
+                              <span className="font-semibold">{option.label}. </span>
+                              <span>{option.teks}</span>
+                              {isTkp && option.indikator_kualitas && (
+                                <span className="ml-2 text-xs opacity-80">({option.indikator_kualitas})</span>
+                              )}
+                            </div>
+                            {isTkp && option.skor != null && (
+                              <span className="shrink-0 rounded-full bg-white/70 px-2 py-1 text-xs font-bold">
+                                Skor {option.skor}
+                              </span>
+                            )}
+                            {!isTkp && option.is_kunci_jawaban && (
+                              <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-1 text-xs font-bold text-white">
+                                Kunci jawaban
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                     <div className="mt-4 flex flex-wrap gap-2">
                       <form action={approveQuestion}><input type="hidden" name="questionId" value={question.id} /><button className="rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white" type="submit">Approve</button></form>
                       <form action={rejectQuestion} className="flex flex-1 gap-2"><input type="hidden" name="questionId" value={question.id} /><input required name="rejectionReason" placeholder="Alasan reject" className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" /><button className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white" type="submit">Reject</button></form>
@@ -313,6 +399,64 @@ export default async function AdminPage() {
               {!pendingQuestions.length && <p className="text-sm text-slate-500">Tidak ada antrian.</p>}
             </div>
           </div>
+        </section>
+
+        <section className="rounded-xl bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-bold text-slate-900">Soal berdasarkan pembuat</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Seluruh soal dikelompokkan berdasarkan contributor dan status review.
+          </p>
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            {[...questionClusters.entries()]
+              .sort(([firstId], [secondId]) => {
+                const firstName = profileById.get(firstId)?.nama ?? (firstId === 'unassigned' ? 'Soal umum' : firstId);
+                const secondName = profileById.get(secondId)?.nama ?? (secondId === 'unassigned' ? 'Soal umum' : secondId);
+                return firstName.localeCompare(secondName, 'id');
+              })
+              .map(([contributorId, questions]) => {
+                const contributorName =
+                  profileById.get(contributorId)?.nama ??
+                  (contributorId === 'unassigned' ? 'Soal umum' : 'Contributor tidak ditemukan');
+                const statusCounts = questions.reduce<Record<string, number>>((counts, question) => {
+                  counts[question.status] = (counts[question.status] ?? 0) + 1;
+                  return counts;
+                }, {});
+
+                return (
+                  <div key={contributorId} className="rounded-lg border p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-semibold text-slate-900">{contributorName}</h3>
+                        <p className="text-sm text-slate-500">{questions.length} soal</p>
+                      </div>
+                      <div className="flex flex-wrap justify-end gap-1 text-xs">
+                        {Object.entries(statusCounts).map(([status, count]) => (
+                          <span key={status} className="rounded-full bg-slate-100 px-2 py-1 text-slate-600">
+                            {status}: {count}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      {questions.map((question) => {
+                        const category = Array.isArray(question.categories)
+                          ? question.categories[0]
+                          : question.categories;
+                        return (
+                          <div key={question.id} className="rounded-md bg-slate-50 p-3 text-sm">
+                            <p className="font-medium text-slate-800">{question.pertanyaan}</p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              {category?.code ?? 'Kategori'} · {question.status}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+          {!questionClusters.size && <p className="mt-5 text-sm text-slate-500">Belum ada soal.</p>}
         </section>
 
         <section className="grid gap-6 lg:grid-cols-2">
