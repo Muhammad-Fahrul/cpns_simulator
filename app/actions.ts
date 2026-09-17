@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 
 import { createClient } from '@/lib/supabase/server';
 import { isSuperuser } from '@/lib/auth/roles';
+import { questionSubmissionSchema, optionLabels } from '@/lib/contributor/question-schema';
 
 const MAX_TEXT_LENGTH = 2000;
 const MAX_REASON_LENGTH = 500;
@@ -780,23 +781,18 @@ export async function submitContributorQuestion(formData: FormData) {
 
   assertRateLimit(user.id, 'question-submit');
 
+  const rawValues: Record<string, string> = {};
+  formData.forEach((value, key) => {
+    if (typeof value === 'string') rawValues[key] = value;
+  });
   const categoryId = normalizeText(formData.get('category_id'), 'Kategori soal', 128);
-  const pertanyaan = normalizeText(formData.get('pertanyaan'), 'Pertanyaan', 2500);
-  const optionA = normalizeText(formData.get('option_a'), 'Pilihan A', 500);
-  const optionB = normalizeText(formData.get('option_b'), 'Pilihan B', 500);
-  const optionC = normalizeText(formData.get('option_c'), 'Pilihan C', 500);
-  const optionD = normalizeText(formData.get('option_d'), 'Pilihan D', 500);
-  const optionE = normalizeText(formData.get('option_e'), 'Pilihan E', 500);
-  const kunciJawaban = String(formData.get('kunci_jawaban') ?? '').trim().toUpperCase();
-  const pembahasan = String(formData.get('pembahasan') ?? '').trim();
-
-  if (!['A', 'B', 'C', 'D', 'E'].includes(kunciJawaban)) {
-    throw new Error('Jawaban kunci tidak valid.');
+  rawValues.type = String(formData.get('question_type') ?? '');
+  rawValues.categoryId = categoryId;
+  const parsed = questionSubmissionSchema.safeParse(rawValues);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? 'Data soal tidak valid.');
   }
-
-  if (pembahasan && pembahasan.length > 5000) {
-    throw new Error('Penjelasan terlalu panjang.');
-  }
+  const values = parsed.data;
 
   const { data: category, error: categoryError } = await supabase
     .from('categories')
@@ -806,6 +802,18 @@ export async function submitContributorQuestion(formData: FormData) {
 
   if (categoryError || !category) {
     throw new Error('Kategori soal tidak valid.');
+  }
+
+  const categoryCodeResult = await supabase
+    .from('categories')
+    .select('code')
+    .eq('id', categoryId)
+    .single();
+  if (categoryCodeResult.error || !categoryCodeResult.data) {
+    throw new Error('Tipe kategori soal tidak valid.');
+  }
+  if (categoryCodeResult.data.code !== values.type) {
+    throw new Error('Tipe soal tidak sesuai dengan kategori.');
   }
 
   const { data: approvedApplication } = await supabase
@@ -821,8 +829,13 @@ export async function submitContributorQuestion(formData: FormData) {
 
   const { data: createdQuestion, error } = await supabase.from('questions').insert({
     category_id: category.id,
-    pertanyaan,
-    pembahasan: pembahasan || null,
+    subcategory: values.subcategory,
+    pertanyaan: values.pertanyaan,
+    konteks: values.konteks || null,
+    tingkat_kesulitan: 'tingkatKesulitan' in values ? values.tingkatKesulitan : null,
+    referensi: 'referensi' in values ? values.referensi || null : null,
+    pembahasan: values.pembahasan || null,
+    konteks_kompetensi: 'konteksKompetensi' in values ? values.konteksKompetensi || null : null,
     contributor_id: user.id,
     status: 'pending_review',
     submitted_at: new Date().toISOString(),
@@ -833,23 +846,64 @@ export async function submitContributorQuestion(formData: FormData) {
   }
 
   const { error: optionsError } = await supabase.from('question_options').insert(
-    [
-      ['A', optionA],
-      ['B', optionB],
-      ['C', optionC],
-      ['D', optionD],
-      ['E', optionE],
-    ].map(([label, teks], index) => ({
+    optionLabels.map((label, index) => ({
       question_id: createdQuestion.id,
       label,
       urutan: index + 1,
-      teks,
-      is_kunci_jawaban: label === kunciJawaban,
+      teks: values[`option_${label}` as keyof typeof values],
+      is_kunci_jawaban:
+        values.type !== 'TKP' && values.kunciJawaban === label
+          ? true
+          : values.type === 'TKP'
+            ? null
+            : false,
+      indikator_kualitas:
+        values.type === 'TKP' ? values[`indikator_${label}` as keyof typeof values] : null,
+      skor: values.type === 'TKP' ? values[`skor_${label}` as keyof typeof values] : null,
     })),
   );
 
   if (optionsError) {
     throw new Error(`Gagal menyimpan pilihan soal: ${optionsError.message}`);
+  }
+
+  const image = formData.get('image');
+  if (values.type === 'TIU' && values.subcategory.toLowerCase() === 'figural'
+      && (!(image instanceof File) || image.size === 0)) {
+    throw new Error('Gambar wajib diunggah untuk subkategori Figural.');
+  }
+  if (values.type === 'TIU' && image instanceof File && image.size > 0) {
+    if (image.size > 5 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(image.type)) {
+      throw new Error('Gambar harus PNG, JPEG, atau WebP dengan ukuran maksimal 5 MB.');
+    }
+    const extension = image.type.split('/')[1] === 'jpeg' ? 'jpg' : image.type.split('/')[1];
+    const path = `${user.id}/${createdQuestion.id}.${extension}`;
+    const { error: uploadError } = await supabase.storage
+      .from('question-images')
+      .upload(path, image, { contentType: image.type, upsert: false });
+    if (uploadError) {
+      throw new Error(`Gagal mengunggah gambar: ${uploadError.message}`);
+    }
+    const { data: publicUrl } = supabase.storage.from('question-images').getPublicUrl(path);
+    const { error: questionImageUpdateError } = await supabase
+      .from('questions')
+      .update({
+        image_url: publicUrl.publicUrl,
+        image_alt_text: values.imageAltText || null,
+      })
+      .eq('id', createdQuestion.id);
+    if (questionImageUpdateError) {
+      throw new Error(`Gagal menyimpan metadata gambar: ${questionImageUpdateError.message}`);
+    }
+    const { error: imageError } = await supabase.from('question_images').insert({
+      question_id: createdQuestion.id,
+      image_url: publicUrl.publicUrl,
+      urutan: 1,
+      label: 'Soal',
+    });
+    if (imageError) {
+      throw new Error(`Gagal menyimpan referensi gambar: ${imageError.message}`);
+    }
   }
 
   redirect('/contributor/questions/new?submitted=1');
