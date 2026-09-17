@@ -64,7 +64,10 @@ export default async function AdminPage() {
       .select('id, question, contributor_id, submitted_at, status, categories(code, name)')
       .eq('status', 'pending_review')
       .order('submitted_at', { ascending: true }),
-    supabase.from('questions').select('id, contributor_id, submitted_at, status'),
+    supabase
+      .from('questions')
+      .select('id, question, contributor_id, submitted_at, status, categories(code, name)')
+      .order('submitted_at', { ascending: false }),
     supabase.from('attempt_answers').select('question_id, answered_at'),
   ]);
 
@@ -88,6 +91,12 @@ export default async function AdminPage() {
   const allQuestions = allQuestionsResult.data ?? [];
   const answers = answersResult.data ?? [];
   const profileById = new Map(profiles.map((item) => [item.id, item]));
+  const questionClusters = new Map<string, typeof allQuestions>();
+  allQuestions.forEach((question) => {
+    const cluster = questionClusters.get(question.contributor_id ?? 'unassigned') ?? [];
+    cluster.push(question);
+    questionClusters.set(question.contributor_id ?? 'unassigned', cluster);
+  });
 
   const attemptsByUser = new Map<string, typeof attempts>();
   attempts.forEach((attempt) => {
@@ -313,6 +322,64 @@ export default async function AdminPage() {
               {!pendingQuestions.length && <p className="text-sm text-slate-500">Tidak ada antrian.</p>}
             </div>
           </div>
+        </section>
+
+        <section className="rounded-xl bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-bold text-slate-900">Soal berdasarkan pembuat</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Seluruh soal dikelompokkan berdasarkan contributor dan status review.
+          </p>
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            {[...questionClusters.entries()]
+              .sort(([firstId], [secondId]) => {
+                const firstName = profileById.get(firstId)?.nama ?? (firstId === 'unassigned' ? 'Soal umum' : firstId);
+                const secondName = profileById.get(secondId)?.nama ?? (secondId === 'unassigned' ? 'Soal umum' : secondId);
+                return firstName.localeCompare(secondName, 'id');
+              })
+              .map(([contributorId, questions]) => {
+                const contributorName =
+                  profileById.get(contributorId)?.nama ??
+                  (contributorId === 'unassigned' ? 'Soal umum' : 'Contributor tidak ditemukan');
+                const statusCounts = questions.reduce<Record<string, number>>((counts, question) => {
+                  counts[question.status] = (counts[question.status] ?? 0) + 1;
+                  return counts;
+                }, {});
+
+                return (
+                  <div key={contributorId} className="rounded-lg border p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-semibold text-slate-900">{contributorName}</h3>
+                        <p className="text-sm text-slate-500">{questions.length} soal</p>
+                      </div>
+                      <div className="flex flex-wrap justify-end gap-1 text-xs">
+                        {Object.entries(statusCounts).map(([status, count]) => (
+                          <span key={status} className="rounded-full bg-slate-100 px-2 py-1 text-slate-600">
+                            {status}: {count}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      {questions.map((question) => {
+                        const category = Array.isArray(question.categories)
+                          ? question.categories[0]
+                          : question.categories;
+                        return (
+                          <div key={question.id} className="rounded-md bg-slate-50 p-3 text-sm">
+                            <p className="font-medium text-slate-800">{question.question}</p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              {category?.code ?? 'Kategori'} · {question.status}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+          {!questionClusters.size && <p className="mt-5 text-sm text-slate-500">Belum ada soal.</p>}
         </section>
 
         <section className="grid gap-6 lg:grid-cols-2">
