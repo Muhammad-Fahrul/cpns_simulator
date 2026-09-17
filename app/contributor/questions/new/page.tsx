@@ -71,7 +71,7 @@ export default async function NewContributorQuestionPage({
           </label>
           <label className="block">
             <span className="text-sm font-medium">Pertanyaan</span>
-            <textarea required name="question" rows={4} className="mt-1 w-full rounded-lg border p-3" />
+            <textarea required name="pertanyaan" rows={4} className="mt-1 w-full rounded-lg border p-3" />
           </label>
           {['a', 'b', 'c', 'd', 'e'].map((option) => (
             <label key={option} className="block">
@@ -88,7 +88,7 @@ export default async function NewContributorQuestionPage({
           </label>
           <label className="block">
             <span className="text-sm font-medium">Pembahasan (opsional)</span>
-            <textarea name="explanation" rows={4} className="mt-1 w-full rounded-lg border p-3" />
+            <textarea name="pembahasan" rows={4} className="mt-1 w-full rounded-lg border p-3" />
           </label>
           <button type="submit" className="w-full rounded-lg bg-blue-600 px-5 py-3 font-medium text-white">
             Kirim untuk review

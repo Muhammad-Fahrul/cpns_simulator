@@ -12,21 +12,25 @@ jest.mock('@/app/actions', () => ({
 const questions = [
   {
     id: 'q1',
-    question: 'Ibukota Indonesia?',
-    option_a: 'Jakarta',
-    option_b: 'Bandung',
-    option_c: 'Surabaya',
-    option_d: 'Medan',
-    option_e: 'Makassar',
+    pertanyaan: 'Ibukota Indonesia?',
+    question_options: [
+      { id: 'a1', label: 'A' as const, teks: 'Jakarta' },
+      { id: 'b1', label: 'B' as const, teks: 'Bandung' },
+      { id: 'c1', label: 'C' as const, teks: 'Surabaya' },
+      { id: 'd1', label: 'D' as const, teks: 'Medan' },
+      { id: 'e1', label: 'E' as const, teks: 'Makassar' },
+    ],
   },
   {
     id: 'q2',
-    question: '2 + 2 = ?',
-    option_a: '3',
-    option_b: '4',
-    option_c: '5',
-    option_d: '6',
-    option_e: '7',
+    pertanyaan: '2 + 2 = ?',
+    question_options: [
+      { id: 'a2', label: 'A' as const, teks: '3' },
+      { id: 'b2', label: 'B' as const, teks: '4' },
+      { id: 'c2', label: 'C' as const, teks: '5' },
+      { id: 'd2', label: 'D' as const, teks: '6' },
+      { id: 'e2', label: 'E' as const, teks: '7' },
+    ],
   },
 ];
 
@@ -54,8 +58,8 @@ describe('QuizQuestionForm', () => {
       categoryCode: 'TWK',
       clusterOwnerId: 'public',
       answers: [
-        { questionId: 'q1', selectedAnswer: 'A' },
-        { questionId: 'q2', selectedAnswer: 'B' },
+        { questionId: 'q1', selectedOptionId: 'a1' },
+        { questionId: 'q2', selectedOptionId: 'b2' },
       ],
     });
   });

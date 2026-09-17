@@ -61,12 +61,12 @@ export default async function AdminPage() {
       .order('applied_at', { ascending: true }),
     supabase
       .from('questions')
-      .select('id, question, contributor_id, submitted_at, status, categories(code, name)')
+      .select('id, pertanyaan, contributor_id, submitted_at, status, categories(code, name)')
       .eq('status', 'pending_review')
       .order('submitted_at', { ascending: true }),
     supabase
       .from('questions')
-      .select('id, question, contributor_id, submitted_at, status, categories(code, name)')
+      .select('id, pertanyaan, contributor_id, submitted_at, status, categories(code, name)')
       .order('submitted_at', { ascending: false }),
     supabase.from('attempt_answers').select('question_id, answered_at'),
   ]);
@@ -310,7 +310,7 @@ export default async function AdminPage() {
                 return (
                   <div key={question.id} className="rounded-lg border p-4">
                     <p className="text-xs font-semibold uppercase text-blue-600">{category?.code ?? 'Kategori'}</p>
-                    <p className="mt-1 font-medium">{question.question}</p>
+                    <p className="mt-1 font-medium">{question.pertanyaan}</p>
                     <p className="mt-2 text-xs text-slate-500">Contributor: {profileById.get(question.contributor_id ?? '')?.nama ?? '-'}</p>
                     <div className="mt-4 flex flex-wrap gap-2">
                       <form action={approveQuestion}><input type="hidden" name="questionId" value={question.id} /><button className="rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white" type="submit">Approve</button></form>
@@ -367,7 +367,7 @@ export default async function AdminPage() {
                           : question.categories;
                         return (
                           <div key={question.id} className="rounded-md bg-slate-50 p-3 text-sm">
-                            <p className="font-medium text-slate-800">{question.question}</p>
+                            <p className="font-medium text-slate-800">{question.pertanyaan}</p>
                             <p className="mt-1 text-xs text-slate-500">
                               {category?.code ?? 'Kategori'} · {question.status}
                             </p>

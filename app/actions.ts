@@ -5,7 +5,6 @@ import { revalidatePath } from 'next/cache';
 
 import { createClient } from '@/lib/supabase/server';
 import { isSuperuser } from '@/lib/auth/roles';
-import { calculateScore } from '@/lib/quiz';
 
 const MAX_TEXT_LENGTH = 2000;
 const MAX_REASON_LENGTH = 500;
@@ -62,8 +61,8 @@ function validateAnswerPayload(answers: SubmittedAnswer[] | undefined) {
 
     seenQuestionIds.add(questionId);
 
-    const selectedAnswer = answer.selectedAnswer;
-    if (selectedAnswer !== null && !['A', 'B', 'C', 'D', 'E'].includes(selectedAnswer)) {
+    const selectedOptionId = answer.selectedOptionId;
+    if (selectedOptionId !== null && (!selectedOptionId || selectedOptionId.length > 128)) {
       throw new Error(`Jawaban soal ke-${index + 1} tidak valid.`);
     }
   });
@@ -96,7 +95,7 @@ async function requireSuperuser() {
 
 type SubmittedAnswer = {
   questionId: string;
-  selectedAnswer: 'A' | 'B' | 'C' | 'D' | 'E' | null;
+  selectedOptionId: string | null;
 };
 
 type AccessNotificationType =
@@ -249,7 +248,7 @@ export async function submitAttempt(input: {
 
   let questionsQuery = supabase
     .from('questions')
-    .select('id, kunci_jawaban, contributor_id, category_id')
+    .select('id, contributor_id, category_id, question_options(id, is_kunci_jawaban, skor)')
     .eq('category_id', category.id)
     .eq('status', 'approved')
     .in('id', questionIds);
@@ -276,16 +275,28 @@ export async function submitAttempt(input: {
     throw new Error('Soal tidak termasuk cluster yang Anda akses.');
   }
 
-  const questionKeys = new Map(
-    questions.map((question) => [question.id, question.kunci_jawaban]),
-  );
-  const result = calculateScore(
-    validAnswers.map((answer) => ({
-      selectedAnswer: answer.selectedAnswer,
-      correctAnswer: questionKeys.get(answer.questionId)!,
-    })),
-  );
-  const { correctAnswers, score } = result;
+  const questionResults = validAnswers.map((answer) => {
+    const question = questions.find((item) => item.id === answer.questionId);
+    const options = Array.isArray(question?.question_options)
+      ? question.question_options
+      : question?.question_options
+        ? [question.question_options]
+        : [];
+    const selectedOption = options.find((option) => option.id === answer.selectedOptionId);
+    const correctOption = options.find((option) => option.is_kunci_jawaban);
+    const isCorrect = Boolean(selectedOption && correctOption && selectedOption.id === correctOption.id);
+    return {
+      questionId: answer.questionId,
+      selectedOptionId: answer.selectedOptionId,
+      isCorrect,
+      score: selectedOption?.skor ?? (isCorrect ? 5 : 0),
+    };
+  });
+  const correctAnswers = questionResults.filter((result) => result.isCorrect).length;
+  const totalScore = questionResults.reduce((sum, result) => sum + result.score, 0);
+  const score = questionResults.length
+    ? Math.round((totalScore / (questionResults.length * 5)) * 100 * 100) / 100
+    : 0;
 
   const { data: attempt, error: attemptError } = await supabase
     .from('attempts')
@@ -305,11 +316,12 @@ export async function submitAttempt(input: {
   }
 
   const { error: answersError } = await supabase.from('attempt_answers').insert(
-    validAnswers.map((answer) => ({
+    questionResults.map((answer) => ({
       attempt_id: attempt.id,
       question_id: answer.questionId,
-      selected_answer: answer.selectedAnswer,
-      is_correct: questionKeys.get(answer.questionId) === answer.selectedAnswer,
+      selected_option_id: answer.selectedOptionId,
+      is_correct: answer.isCorrect,
+      skor_diperoleh: answer.score,
     })),
   );
 
@@ -769,20 +781,20 @@ export async function submitContributorQuestion(formData: FormData) {
   assertRateLimit(user.id, 'question-submit');
 
   const categoryId = normalizeText(formData.get('category_id'), 'Kategori soal', 128);
-  const question = normalizeText(formData.get('question'), 'Pertanyaan', 2500);
+  const pertanyaan = normalizeText(formData.get('pertanyaan'), 'Pertanyaan', 2500);
   const optionA = normalizeText(formData.get('option_a'), 'Pilihan A', 500);
   const optionB = normalizeText(formData.get('option_b'), 'Pilihan B', 500);
   const optionC = normalizeText(formData.get('option_c'), 'Pilihan C', 500);
   const optionD = normalizeText(formData.get('option_d'), 'Pilihan D', 500);
   const optionE = normalizeText(formData.get('option_e'), 'Pilihan E', 500);
   const kunciJawaban = String(formData.get('kunci_jawaban') ?? '').trim().toUpperCase();
-  const explanation = String(formData.get('explanation') ?? '').trim();
+  const pembahasan = String(formData.get('pembahasan') ?? '').trim();
 
   if (!['A', 'B', 'C', 'D', 'E'].includes(kunciJawaban)) {
     throw new Error('Jawaban kunci tidak valid.');
   }
 
-  if (explanation && explanation.length > 5000) {
+  if (pembahasan && pembahasan.length > 5000) {
     throw new Error('Penjelasan terlalu panjang.');
   }
 
@@ -807,23 +819,37 @@ export async function submitContributorQuestion(formData: FormData) {
     redirect('/contributor/apply');
   }
 
-  const { error } = await supabase.from('questions').insert({
+  const { data: createdQuestion, error } = await supabase.from('questions').insert({
     category_id: category.id,
-    question,
-    option_a: optionA,
-    option_b: optionB,
-    option_c: optionC,
-    option_d: optionD,
-    option_e: optionE,
-    kunci_jawaban: kunciJawaban,
-    explanation: explanation || null,
+    pertanyaan,
+    pembahasan: pembahasan || null,
     contributor_id: user.id,
     status: 'pending_review',
     submitted_at: new Date().toISOString(),
-  });
+  }).select('id').single();
 
-  if (error) {
-    throw new Error(`Gagal mengirim soal: ${error.message}`);
+  if (error || !createdQuestion) {
+    throw new Error(`Gagal mengirim soal: ${error?.message ?? 'unknown error'}`);
+  }
+
+  const { error: optionsError } = await supabase.from('question_options').insert(
+    [
+      ['A', optionA],
+      ['B', optionB],
+      ['C', optionC],
+      ['D', optionD],
+      ['E', optionE],
+    ].map(([label, teks], index) => ({
+      question_id: createdQuestion.id,
+      label,
+      urutan: index + 1,
+      teks,
+      is_kunci_jawaban: label === kunciJawaban,
+    })),
+  );
+
+  if (optionsError) {
+    throw new Error(`Gagal menyimpan pilihan soal: ${optionsError.message}`);
   }
 
   redirect('/contributor/questions/new?submitted=1');
