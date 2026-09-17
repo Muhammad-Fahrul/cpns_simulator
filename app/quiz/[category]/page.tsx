@@ -55,6 +55,9 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
   const accessByOwner = new Map(
     (accessRequests ?? []).map((request) => [request.owner_id, request.status]),
   );
+  const visibleClusters = clusters?.filter(
+    (cluster) => cluster.owner_id === null || cluster.owner_id === user.id || owner,
+  );
   const selectedOwner = owner === 'public' ? null : owner || undefined;
   const selectedCluster = owner
     ? clusters?.find((cluster) => (cluster.owner_id ?? null) === selectedOwner)
@@ -118,7 +121,7 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
               cluster belum terbuka untuk Anda.
             </p>
             <div className="mt-5 space-y-3">
-              {clusters?.map((cluster) => {
+              {visibleClusters?.map((cluster) => {
                 const clusterOwner = cluster.owner_id ?? 'public';
                 const status = cluster.owner_id
                   ? cluster.owner_id === user.id
@@ -158,9 +161,9 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
                   </div>
                 );
               })}
-              {!clusters?.length && (
+              {!visibleClusters?.length && (
                 <p className="rounded-lg bg-amber-50 p-4 text-amber-800">
-                  Belum ada cluster soal untuk kategori ini.
+                  Belum ada cluster soal milik Anda untuk kategori ini. Buka menu Cluster user lain untuk meminta akses.
                 </p>
               )}
             </div>

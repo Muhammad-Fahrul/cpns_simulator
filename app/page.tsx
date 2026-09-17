@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { logout, requestQuestionAccess } from '@/app/actions';
+import { logout } from '@/app/actions';
 import NotificationBell from '@/components/NotificationBell';
 import { createClient } from '@/lib/supabase/server';
 
@@ -49,22 +49,8 @@ export default async function Home() {
     throw new Error(`Gagal memuat cluster soal: ${clustersError.message}`);
   }
 
-  const { data: accessRequests, error: accessError } = user
-    ? await supabase
-        .from('question_access_requests')
-        .select('owner_id, category_id, status')
-        .eq('requester_id', user.id)
-    : { data: null, error: null };
-
-  if (accessError) {
-    throw new Error(`Gagal memuat status akses: ${accessError.message}`);
-  }
-
-  const accessByCluster = new Map(
-    (accessRequests ?? []).map((request) => [
-      `${request.owner_id}:${request.category_id}`,
-      request.status,
-    ]),
+  const ownClusters = (clusters ?? []).filter(
+    (cluster) => cluster.owner_id === null || cluster.owner_id === user?.id,
   );
 
   return (
@@ -107,6 +93,12 @@ export default async function Home() {
                 >
                   Kelola akses
                 </Link>
+                <Link
+                  href="/clusters"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+                >
+                  Cluster user lain
+                </Link>
                 <NotificationBell />
                 <form action={logout}>
                   <button
@@ -141,17 +133,10 @@ export default async function Home() {
                       </Link>
                     </div>
                     <div className="mt-4 grid gap-3 md:grid-cols-2">
-                      {(clusters ?? [])
+                      {ownClusters
                         .filter((cluster) => cluster.category_id === category.id)
                         .map((cluster) => {
                           const ownerId = cluster.owner_id ?? 'public';
-                          const status = cluster.owner_id
-                            ? cluster.owner_id === user.id
-                              ? 'approved'
-                              : accessByCluster.get(
-                                  `${cluster.owner_id}:${cluster.category_id}`,
-                                )
-                            : 'approved';
                           return (
                             <div key={ownerId} className="rounded-lg bg-slate-50 p-4">
                               <div className="flex items-start justify-between gap-3">
@@ -159,33 +144,15 @@ export default async function Home() {
                                   <p className="font-semibold text-slate-900">{cluster.owner_name}</p>
                                   <p className="mt-1 text-sm text-slate-500">
                                     {cluster.question_count} soal ·{' '}
-                                    {status === 'approved'
-                                      ? 'Dapat diakses'
-                                      : status === 'pending'
-                                        ? 'Menunggu persetujuan'
-                                        : 'Privat'}
+                                    {cluster.owner_id ? 'Soal saya' : 'Soal umum'}
                                   </p>
                                 </div>
-                                {status === 'approved' ? (
-                                  <Link
-                                    href={`/quiz/${encodeURIComponent(category.code)}?owner=${encodeURIComponent(ownerId)}`}
-                                    className="text-sm font-medium text-blue-600 hover:underline"
-                                  >
-                                    Mulai →
-                                  </Link>
-                                ) : cluster.owner_id ? (
-                                  <form action={requestQuestionAccess}>
-                                    <input type="hidden" name="ownerId" value={cluster.owner_id} />
-                                    <input type="hidden" name="categoryId" value={cluster.category_id} />
-                                    <button
-                                      type="submit"
-                                      disabled={status === 'pending'}
-                                      className="text-sm font-medium text-blue-600 disabled:cursor-not-allowed disabled:text-slate-400"
-                                    >
-                                      {status === 'pending' ? 'Menunggu' : 'Minta akses'}
-                                    </button>
-                                  </form>
-                                ) : null}
+                                <Link
+                                  href={`/quiz/${encodeURIComponent(category.code)}?owner=${encodeURIComponent(ownerId)}`}
+                                  className="text-sm font-medium text-blue-600 hover:underline"
+                                >
+                                  Mulai →
+                                </Link>
                               </div>
                             </div>
                           );

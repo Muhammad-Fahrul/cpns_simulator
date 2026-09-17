@@ -5,6 +5,7 @@ import {
   approveQuestionAccess,
   rejectQuestionAccess,
   revokeQuestionAccess,
+  requestQuestionAccess,
   logout,
 } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
@@ -19,15 +20,34 @@ export default async function ContributorAccessPage() {
     redirect('/login');
   }
 
-  const { data: requests, error } = await supabase
-    .from('question_access_requests')
-    .select('id, requester_id, category_id, status, requested_at, decided_at, categories(code, name)')
-    .eq('owner_id', user.id)
-    .order('requested_at', { ascending: false });
+  const [{ data: requests, error }, { data: clusters, error: clustersError }, { data: outgoing, error: outgoingError }] =
+    await Promise.all([
+      supabase
+        .from('question_access_requests')
+        .select('id, requester_id, category_id, status, requested_at, decided_at, categories(code, name)')
+        .eq('owner_id', user.id)
+        .order('requested_at', { ascending: false }),
+      supabase
+        .from('question_clusters')
+        .select('owner_id, category_id, category_code, category_name, owner_name, question_count')
+        .neq('owner_id', user.id)
+        .order('category_code')
+        .order('owner_name'),
+      supabase
+        .from('question_access_requests')
+        .select('owner_id, category_id, status')
+        .eq('requester_id', user.id),
+    ]);
 
-  if (error) {
-    throw new Error(`Gagal memuat permintaan akses: ${error.message}`);
+  if (error || clustersError || outgoingError) {
+    throw new Error(
+      `Gagal memuat akses soal: ${error?.message ?? clustersError?.message ?? outgoingError?.message}`,
+    );
   }
+
+  const outgoingByCluster = new Map(
+    (outgoing ?? []).map((item) => [`${item.owner_id}:${item.category_id}`, item.status]),
+  );
 
   return (
     <main className="min-h-screen bg-slate-100 px-6 py-10">
@@ -39,7 +59,7 @@ export default async function ContributorAccessPage() {
             </p>
             <h1 className="mt-2 text-3xl font-bold text-slate-900">Kelola akses soal</h1>
             <p className="mt-2 text-sm text-slate-600">
-              Setujui, tolak, atau cabut akses pengguna ke cluster soal Anda.
+              Minta akses cluster user lain, atau setujui dan cabut akses ke cluster soal Anda.
             </p>
           </div>
           <div className="flex gap-2">
@@ -55,6 +75,33 @@ export default async function ContributorAccessPage() {
         </div>
 
         <div className="mt-8 space-y-4">
+          <h2 className="text-xl font-bold text-slate-900">Minta akses cluster user lain</h2>
+          {(clusters ?? []).map((cluster) => {
+            const key = `${cluster.owner_id}:${cluster.category_id}`;
+            const status = outgoingByCluster.get(key);
+            return (
+              <article key={`${cluster.owner_id}-${cluster.category_id}`} className="rounded-xl border border-slate-200 p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{cluster.owner_name} · {cluster.category_code}</p>
+                    <p className="text-sm text-slate-500">{cluster.question_count} soal · {status ?? 'Belum diminta'}</p>
+                  </div>
+                  <form action={requestQuestionAccess}>
+                    <input type="hidden" name="ownerId" value={cluster.owner_id ?? ''} />
+                    <input type="hidden" name="categoryId" value={cluster.category_id} />
+                    <button
+                      type="submit"
+                      disabled={status === 'pending' || status === 'approved'}
+                      className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
+                    >
+                      {status === 'approved' ? 'Sudah disetujui' : status === 'pending' ? 'Menunggu' : 'Minta akses'}
+                    </button>
+                  </form>
+                </div>
+              </article>
+            );
+          })}
+          <h2 className="pt-6 text-xl font-bold text-slate-900">Permintaan ke cluster saya</h2>
           {requests?.map((request) => {
             const category = Array.isArray(request.categories)
               ? request.categories[0]

@@ -411,6 +411,7 @@ export async function requestQuestionAccess(formData: FormData) {
 
   revalidatePath('/');
   revalidatePath('/contributor/access');
+  revalidatePath('/clusters');
 }
 
 async function updateQuestionAccess(
@@ -474,6 +475,7 @@ async function updateQuestionAccess(
 
   revalidatePath('/');
   revalidatePath('/contributor/access');
+  revalidatePath('/clusters');
   revalidatePath('/quiz/[category]', 'page');
 }
 
