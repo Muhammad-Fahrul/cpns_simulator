@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { logout } from '@/app/actions';
+import { logout, requestQuestionAccess } from '@/app/actions';
 import NotificationBell from '@/components/NotificationBell';
 import { createClient } from '@/lib/supabase/server';
 
@@ -34,10 +34,11 @@ export default async function AccessibleClustersPage() {
     );
   }
 
-  const approved = new Set(
-    (requests ?? [])
-      .filter((request) => request.status === 'approved')
-      .map((request) => `${request.owner_id}:${request.category_id}`),
+  const statusByCluster = new Map(
+    (requests ?? []).map((request) => [
+      `${request.owner_id}:${request.category_id}`,
+      request.status,
+    ]),
   );
   const grouped = new Map<string, typeof clusters>();
   (clusters ?? []).forEach((cluster) => {
@@ -71,12 +72,12 @@ export default async function AccessibleClustersPage() {
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 {categoryClusters.map((cluster) => {
                   const key = `${cluster.owner_id}:${cluster.category_id}`;
-                  const isApproved = approved.has(key);
+                  const status = statusByCluster.get(key);
                   return (
                     <div key={`${cluster.owner_id}-${cluster.category_id}`} className="rounded-xl border p-4">
                       <p className="font-semibold text-slate-900">{cluster.owner_name}</p>
                       <p className="mt-1 text-sm text-slate-500">{cluster.question_count} soal</p>
-                      {isApproved ? (
+                      {status === 'approved' ? (
                         <Link
                           href={`/quiz/${code}?owner=${cluster.owner_id}`}
                           className="mt-3 inline-block rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white"
@@ -84,9 +85,21 @@ export default async function AccessibleClustersPage() {
                           Mulai cluster
                         </Link>
                       ) : (
-                        <p className="mt-3 text-xs text-slate-500">
-                          Ajukan akses melalui menu <strong>Kelola akses</strong>.
-                        </p>
+                        <form action={requestQuestionAccess} className="mt-3">
+                          <input type="hidden" name="ownerId" value={cluster.owner_id ?? ''} />
+                          <input type="hidden" name="categoryId" value={cluster.category_id} />
+                          <button
+                            type="submit"
+                            disabled={status === 'pending'}
+                            className="rounded-lg border border-blue-300 px-3 py-2 text-sm font-medium text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {status === 'pending'
+                              ? 'Menunggu persetujuan'
+                              : status === 'rejected' || status === 'revoked'
+                                ? 'Minta akses ulang'
+                                : 'Minta akses'}
+                          </button>
+                        </form>
                       )}
                     </div>
                   );
