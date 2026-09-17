@@ -26,21 +26,12 @@ export default async function Home() {
   const metadata = user?.user_metadata;
   const name = metadata?.full_name ?? metadata?.name ?? user?.email ?? 'Pengguna';
   const avatarUrl = metadata?.avatar_url ?? metadata?.picture;
-  const { data: categories, error: categoriesError } = user
-    ? await supabase
-        .from('categories')
-        .select('id, code, name')
-        .order('code')
-    : { data: null, error: null };
-
-  if (categoriesError) {
-    throw new Error(`Gagal memuat kategori latihan: ${categoriesError.message}`);
-  }
-
   const { data: clusters, error: clustersError } = user
     ? await supabase
         .from('question_clusters')
         .select('owner_id, category_id, category_code, category_name, owner_name, question_count')
+        .not('owner_id', 'is', null)
+        .neq('owner_id', user.id)
         .order('category_code')
         .order('owner_name')
     : { data: null, error: null };
@@ -48,10 +39,6 @@ export default async function Home() {
   if (clustersError) {
     throw new Error(`Gagal memuat cluster soal: ${clustersError.message}`);
   }
-
-  const ownClusters = (clusters ?? []).filter(
-    (cluster) => cluster.owner_id === null || cluster.owner_id === user?.id,
-  );
 
   return (
     <main className="min-h-screen bg-slate-100 px-6 py-10">
@@ -97,7 +84,7 @@ export default async function Home() {
                   href="/clusters"
                   className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
                 >
-                  Cluster user lain
+                  Semua cluster
                 </Link>
                 <NotificationBell />
                 <form action={logout}>
@@ -112,58 +99,37 @@ export default async function Home() {
             </div>
 
             <section className="mt-12">
-              <h2 className="text-2xl font-bold text-slate-900">Pilih kategori latihan</h2>
+              <h2 className="text-2xl font-bold text-slate-900">Cluster soal user lain</h2>
               <p className="mt-2 text-slate-600">
-                Pilih cluster soal berdasarkan pembuatnya. Soal umum tetap dapat dibaca semua
-                pengguna, sedangkan soal contributor memerlukan persetujuan pemilik.
+                Pilih cluster untuk melihat detail dan meminta akses kepada pemilik soal.
               </p>
-              <div className="mt-6 space-y-6">
-                {categories?.map((category) => (
-                  <section key={category.id} className="rounded-xl border border-slate-200 p-5">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <div>
-                        <p className="text-xl font-bold text-blue-700">{category.code}</p>
-                        <p className="text-sm text-slate-600">{category.name}</p>
-                      </div>
-                      <Link
-                        href={`/quiz/${encodeURIComponent(category.code)}`}
-                        className="text-sm font-medium text-blue-600 hover:underline"
-                      >
-                        Lihat semua cluster
-                      </Link>
-                    </div>
-                    <div className="mt-4 grid gap-3 md:grid-cols-2">
-                      {ownClusters
-                        .filter((cluster) => cluster.category_id === category.id)
-                        .map((cluster) => {
-                          const ownerId = cluster.owner_id ?? 'public';
-                          return (
-                            <div key={ownerId} className="rounded-lg bg-slate-50 p-4">
-                              <div className="flex items-start justify-between gap-3">
-                                <div>
-                                  <p className="font-semibold text-slate-900">{cluster.owner_name}</p>
-                                  <p className="mt-1 text-sm text-slate-500">
-                                    {cluster.question_count} soal ·{' '}
-                                    {cluster.owner_id ? 'Soal saya' : 'Soal umum'}
-                                  </p>
-                                </div>
-                                <Link
-                                  href={`/quiz/${encodeURIComponent(category.code)}?owner=${encodeURIComponent(ownerId)}`}
-                                  className="text-sm font-medium text-blue-600 hover:underline"
-                                >
-                                  Mulai →
-                                </Link>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      {!clusters?.some((cluster) => cluster.category_id === category.id) && (
-                        <p className="text-sm text-slate-500">Belum ada soal approved.</p>
-                      )}
-                    </div>
-                  </section>
+              <div className="mt-6 grid gap-4 md:grid-cols-2">
+                {clusters?.map((cluster) => (
+                  <Link
+                    key={`${cluster.owner_id}-${cluster.category_id}`}
+                    href={`/clusters/${encodeURIComponent(cluster.owner_id!)}/${encodeURIComponent(cluster.category_id)}`}
+                    className="rounded-xl border border-slate-200 p-5 transition hover:border-blue-400 hover:bg-blue-50"
+                  >
+                    <p className="text-sm font-bold uppercase tracking-wide text-blue-700">
+                      {cluster.category_code}
+                    </p>
+                    <p className="mt-1 font-semibold text-slate-900">{cluster.owner_name}</p>
+                    <p className="mt-1 text-sm text-slate-600">{cluster.category_name}</p>
+                    <p className="mt-3 text-sm text-slate-500">{cluster.question_count} soal</p>
+                    <p className="mt-4 text-sm font-medium text-blue-600">Lihat detail cluster →</p>
+                  </Link>
                 ))}
               </div>
+              {!clusters?.length && (
+                <p className="mt-6 rounded-lg bg-slate-50 p-5 text-center text-sm text-slate-500">
+                  Belum ada cluster soal user lain.
+                </p>
+              )}
+              {!!clusters?.length && (
+                <Link href="/clusters" className="mt-6 inline-block text-sm font-medium text-blue-600 hover:underline">
+                  Lihat semua cluster →
+                </Link>
+              )}
             </section>
           </>
         ) : (
