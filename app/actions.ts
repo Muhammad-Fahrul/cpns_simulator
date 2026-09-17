@@ -646,14 +646,7 @@ export async function rejectQuestion(formData: FormData) {
 }
 
 export async function flagQuestionNeedsReapproval(questionId: string, reason?: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/login');
-  }
+  const { supabase, user } = await requireUser();
 
   const normalizedQuestionId = String(questionId ?? '').trim();
   if (!normalizedQuestionId) {
@@ -664,10 +657,12 @@ export async function flagQuestionNeedsReapproval(questionId: string, reason?: s
     .from('questions')
     .select('contributor_id')
     .eq('id', normalizedQuestionId)
+    .eq('contributor_id', user.id)
+    .eq('status', 'approved')
     .single();
 
   if (questionError || !question) {
-    throw new Error('Soal tidak ditemukan.');
+    throw new Error('Soal approved milik Anda tidak ditemukan.');
   }
 
   const detail = reason ? `: ${reason}` : '.';
@@ -677,8 +672,8 @@ export async function flagQuestionNeedsReapproval(questionId: string, reason?: s
     .update({
       status: 'pending_review',
       rejection_reason: reason ?? null,
-      reviewed_at: new Date().toISOString(),
-      reviewed_by: user.id,
+      reviewed_at: null,
+      reviewed_by: null,
     })
     .eq('id', normalizedQuestionId);
 
