@@ -68,14 +68,14 @@ export default async function AdminReviewPage() {
 
   return (
     <div className="space-y-6">
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl bg-white p-6 shadow-sm">
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="text-[28px] font-bold leading-tight text-ink">Aplikasi contributor pending</h2>
           <div className="mt-5 space-y-4">
             {applications.map((application) => (
               <div key={application.id} className="rounded-lg border p-4">
                 <p className="font-semibold">{application.nama_lengkap}</p>
-                <p className="text-sm text-slate-600">{application.kategori_diminati.join(', ')} · {application.sumber_tahu_app}</p>
+                <p className="text-sm text-slate-600">{application.kategori_diminati.join(', ')}, {application.sumber_tahu_app}</p>
                 <p className="mt-2 text-sm text-slate-700">{application.alasan}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <ApproveForm
@@ -91,16 +91,16 @@ export default async function AdminReviewPage() {
                 </div>
               </div>
             ))}
-            {!applications.length && <p className="text-sm text-slate-500">Tidak ada antrian.</p>}
+            {!applications.length && <p className="text-sm text-ink-muted">Tidak ada antrian.</p>}
             {pendingApplicationsTotal > applications.length && (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-ink-muted">
                 Menampilkan {applications.length} antrean terlama dari {pendingApplicationsTotal}.
               </p>
             )}
           </div>
         </div>
 
-        <div className="rounded-xl bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="text-[28px] font-bold leading-tight text-ink">Soal pending review</h2>
           <div className="mt-5 space-y-4">
             {pendingQuestions.map((question) => (
@@ -112,9 +112,9 @@ export default async function AdminReviewPage() {
                 }
               />
             ))}
-            {!pendingQuestions.length && <p className="text-sm text-slate-500">Tidak ada antrian.</p>}
+            {!pendingQuestions.length && <p className="text-sm text-ink-muted">Tidak ada antrian.</p>}
             {pendingQuestionsTotal > pendingQuestions.length && (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-ink-muted">
                 Menampilkan {pendingQuestions.length} antrean terlama dari {pendingQuestionsTotal}.
               </p>
             )}

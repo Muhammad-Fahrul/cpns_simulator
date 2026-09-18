@@ -23,7 +23,7 @@ export function buttonClasses(
 ) {
   return [
     'inline-flex items-center justify-center gap-2 rounded-full font-medium transition',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
     'disabled:cursor-not-allowed disabled:opacity-60',
     variantClasses[variant],
     sizeClasses[size],

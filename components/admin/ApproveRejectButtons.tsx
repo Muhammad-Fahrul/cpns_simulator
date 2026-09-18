@@ -148,7 +148,7 @@ export function RejectForm({ action, entityField, entityValue }: EntityFormProps
         required
         name="rejectionReason"
         placeholder="Alasan reject"
-        className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm transition focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       />
     </ActionFormBase>
   );

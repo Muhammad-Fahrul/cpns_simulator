@@ -39,8 +39,8 @@ export function ContributorCluster({
     <details className="group rounded-lg border border-slate-200 bg-white p-4">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
         <div>
-          <h3 className="font-semibold text-slate-900">{contributorName}</h3>
-          <p className="text-sm text-slate-500">{total} soal</p>
+          <h3 className="font-semibold text-ink">{contributorName}</h3>
+          <p className="text-sm text-ink-muted">{total} soal</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex flex-wrap justify-end gap-1 text-xs">
@@ -75,8 +75,8 @@ export function ContributorCluster({
           return (
             <div key={question.id} className="rounded-md bg-slate-50 p-3 text-sm">
               <p className="font-medium text-slate-800">{question.pertanyaan}</p>
-              <p className="mt-1 text-xs text-slate-500">
-                {category?.code ?? 'Kategori'} · {question.status}
+              <p className="mt-1 text-xs text-ink-muted">
+                {category?.code ?? 'Kategori'}, {question.status}
               </p>
             </div>
           );
@@ -85,7 +85,7 @@ export function ContributorCluster({
           <p className="pt-1 text-sm">
             <Link
               href={`/admin/review/${contributorId}`}
-              className="font-semibold text-blue-700 hover:underline"
+              className="font-semibold text-accent hover:underline"
             >
               Lihat semua →
             </Link>

@@ -71,7 +71,7 @@ function QuestionFigure({
         />
       </div>
       {caption ? (
-        <figcaption className="border-t border-slate-100 px-3 py-2 text-xs text-slate-500">
+        <figcaption className="border-t border-slate-100 px-3 py-2 text-xs text-ink-muted">
           {caption}
         </figcaption>
       ) : null}
@@ -95,21 +95,21 @@ export function QuestionReviewCard({ question, contributorName }: QuestionReview
     <article className="rounded-lg border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase text-blue-600">
-            {category?.code ?? 'Kategori'} · {question.subcategory ?? 'Umum'}
+          <p className="text-xs font-semibold text-accent">
+            {category?.code ?? 'Kategori'}, {question.subcategory ?? 'Umum'}
           </p>
-          <h3 className="mt-1 text-lg font-bold text-slate-900">{question.pertanyaan}</h3>
+          <h3 className="mt-1 text-xl font-bold text-ink">{question.pertanyaan}</h3>
         </div>
         <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
           Pending review
         </span>
       </div>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-ink-muted">
         Contributor:{' '}
         {question.contributor_id ? (
           <Link
             href={`/admin/review/${question.contributor_id}`}
-            className="font-semibold text-blue-700 hover:underline"
+            className="font-semibold text-accent hover:underline"
           >
             {contributorName}
           </Link>
@@ -146,8 +146,8 @@ export function QuestionReviewCard({ question, contributorName }: QuestionReview
         </div>
       )}
       <div className="mt-4 space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          {isTkp ? 'Respons dan skor TKP' : 'Pilihan jawaban · kunci ditandai'}
+        <p className="text-xs font-semibold tracking-wide text-ink-muted">
+          {isTkp ? 'Respons dan skor TKP' : 'Pilihan jawaban, kunci ditandai'}
         </p>
         {options.map((option) => (
           <div

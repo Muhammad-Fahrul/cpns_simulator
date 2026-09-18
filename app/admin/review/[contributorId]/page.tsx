@@ -64,13 +64,13 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
   return (
     <div className="mx-auto max-w-4xl space-y-6">
         <div>
-          <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
+          <h1 className="mt-3 text-[28px] font-bold leading-tight text-ink">
             Review soal {contributorResult.data.nama ?? 'Contributor'}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">{contributorResult.data.email}</p>
+          <p className="mt-1 text-sm text-ink-muted">{contributorResult.data.email}</p>
         </div>
 
-        <p className="rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
+        <p className="rounded-xl bg-accent/10 p-4 text-sm text-ink">
           {pendingTotal} soal pending dari contributor ini. Review setiap soal
           sebelum menyetujui atau menolaknya.
           {pendingTotal > questionsResult.data.length &&
@@ -78,7 +78,7 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
         </p>
 
         {!questionsResult.data.length ? (
-          <div className="rounded-xl bg-white p-8 text-center text-slate-500">
+          <div className="rounded-xl bg-white p-8 text-center text-ink-muted">
             Tidak ada soal pending dari contributor ini.
           </div>
         ) : (

@@ -34,13 +34,13 @@ function UserCell({ user }: { user: AdminUserRow }) {
     <div className="flex items-center gap-3">
       <span
         aria-hidden
-        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-800"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-bold text-accent"
       >
         {initials(user.nama)}
       </span>
       <div className="min-w-0">
-        <p className="truncate font-semibold text-slate-900">{user.nama}</p>
-        <p className="truncate text-sm text-slate-500">{user.email}</p>
+        <p className="truncate font-semibold text-ink">{user.nama}</p>
+        <p className="truncate text-sm text-ink-muted">{user.email}</p>
       </div>
     </div>
   );
@@ -51,8 +51,8 @@ export function UserTable({ users }: { users: AdminUserRow[] }) {
     <>
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 bg-white">
-            <tr className="border-b text-slate-500">
+          <thead>
+            <tr className="border-b text-ink-muted">
               <th scope="col" className="p-3 font-medium">User</th>
               <th scope="col" className="p-3 font-medium">Daftar</th>
               <th scope="col" className="p-3 font-medium">Attempt</th>
@@ -84,22 +84,22 @@ export function UserTable({ users }: { users: AdminUserRow[] }) {
             <UserCell user={user} />
             <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
               <div>
-                <dt className="text-xs text-slate-500">Attempt</dt>
-                <dd className="font-semibold text-slate-900">{user.attempts}</dd>
+                <dt className="text-xs text-ink-muted">Attempt</dt>
+                <dd className="font-semibold text-ink">{user.attempts}</dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Rata-rata</dt>
-                <dd className="font-semibold text-slate-900">
+                <dt className="text-xs text-ink-muted">Rata-rata</dt>
+                <dd className="font-semibold text-ink">
                   {Number(user.avg_score).toFixed(2)}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Favorit</dt>
-                <dd className="font-semibold text-slate-900">{user.top_category}</dd>
+                <dt className="text-xs text-ink-muted">Favorit</dt>
+                <dd className="font-semibold text-ink">{user.top_category}</dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Terakhir aktif</dt>
-                <dd className="font-semibold text-slate-900">
+                <dt className="text-xs text-ink-muted">Terakhir aktif</dt>
+                <dd className="font-semibold text-ink">
                   {formatDateTime(user.latest_activity)}
                 </dd>
               </div>

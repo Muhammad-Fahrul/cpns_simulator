@@ -110,9 +110,9 @@ export default async function AdminKontributorPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl bg-white p-6 shadow-sm">
+      <section className="rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="text-[28px] font-bold leading-tight text-ink">Soal berdasarkan pembuat</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-ink-muted">
           Seluruh soal dikelompokkan berdasarkan contributor dan status review.
         </p>
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
@@ -139,22 +139,22 @@ export default async function AdminKontributorPage() {
             );
           })}
         </div>
-        {!questionClusters.size && <p className="mt-5 text-sm text-slate-500">Belum ada soal.</p>}
+        {!questionClusters.size && <p className="mt-5 text-sm text-ink-muted">Belum ada soal.</p>}
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl bg-white p-6 shadow-sm">
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="text-[28px] font-bold leading-tight text-ink">Kontributor paling aktif</h2>
           <div className="mt-4 space-y-2">
             {contributorRanking.map(([id, count], index) => (
               <p key={id} className="flex justify-between text-sm"><span>#{index + 1} {profileById.get(id)?.nama ?? id}</span><strong>{count} soal approved</strong></p>
             ))}
-            {!contributorRanking.length && <p className="text-sm text-slate-500">Belum ada data.</p>}
+            {!contributorRanking.length && <p className="text-sm text-ink-muted">Belum ada data.</p>}
           </div>
         </div>
-        <div className="rounded-xl bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="text-[28px] font-bold leading-tight text-ink">Attempt per soal</h2>
-          <p className="mt-1 text-sm text-slate-500">Ranking berdasarkan jawaban yang tersimpan.</p>
+          <p className="mt-1 text-sm text-ink-muted">Ranking berdasarkan jawaban yang tersimpan.</p>
           <div className="mt-4 space-y-3">
             {questionAttemptRanking.map((entry) => (
               <div key={entry.id}>
@@ -162,16 +162,16 @@ export default async function AdminKontributorPage() {
                   <span className="min-w-0 flex-1 truncate font-medium text-slate-800">
                     {entry.pertanyaan}
                   </span>
-                  <strong className="shrink-0 text-slate-900">{entry.count}</strong>
+                  <strong className="shrink-0 text-ink">{entry.count}</strong>
                 </p>
-                <p className="mt-0.5 text-xs text-slate-500">{entry.categoryCode ?? 'Kategori'}</p>
+                <p className="mt-0.5 text-xs text-ink-muted">{entry.categoryCode ?? 'Kategori'}</p>
                 <div
                   className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
                   role="img"
                   aria-label={`${entry.count} attempt`}
                 >
-                  <div
-                    className="h-full rounded-full bg-blue-600"
+                    <div
+                      className="h-full rounded-full bg-accent"
                     style={{
                       width: `${topAttemptCount ? Math.round((entry.count / topAttemptCount) * 100) : 0}%`,
                     }}
@@ -179,7 +179,7 @@ export default async function AdminKontributorPage() {
                 </div>
               </div>
             ))}
-            {!questionAttemptRanking.length && <p className="text-sm text-slate-500">Belum ada data.</p>}
+            {!questionAttemptRanking.length && <p className="text-sm text-ink-muted">Belum ada data.</p>}
           </div>
         </div>
       </section>
