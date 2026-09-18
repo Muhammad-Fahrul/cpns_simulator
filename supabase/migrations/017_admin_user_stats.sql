@@ -95,7 +95,9 @@ begin
     u.avg_score,
     coalesce(t.code, '-') as top_category,
     u.latest_activity,
-    count(*) over ()::bigint as total
+    -- count(*) over () is already bigint; no cast needed (avoids a
+    -- window-function cast parsing gotcha).
+    count(*) over () as total
   from per_user u
   left join top_categories t on t.user_id = u.id
   order by
@@ -110,3 +112,9 @@ end;
 $$;
 
 grant execute on function public.admin_user_stats(text, text, integer, integer) to authenticated;
+
+-- Force PostgREST to reload its schema cache so the new RPC is visible
+-- immediately after `supabase db push`. Merging a PR does NOT apply
+-- migrations; without this (or a manual reload) the frontend gets
+-- "Could not find the function ... in the schema cache".
+select pg_notify('pgrst', 'reload schema');

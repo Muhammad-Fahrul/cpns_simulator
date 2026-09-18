@@ -114,4 +114,9 @@ mencari atau membuat ulang #18.
 
 - Pastikan `npm run build` sukses tanpa error.
 - Pastikan RLS Supabase aktif dan benar untuk tabel yang menyimpan data user.
+- Kalau PR menambah migration (fungsi/RPC baru): merge TIDAK auto-apply migration —
+  catat `supabase db push` di body PR dan pastikan migration diakhiri
+  `select pg_notify('pgrst', 'reload schema');` agar PostgREST langsung melihat
+  fungsi baru (tanpa ini FE dapat error "Could not find the function ... in the
+  schema cache").
 - Pastikan tidak ada fitur yang ditambahkan di luar acceptance criteria issue.
