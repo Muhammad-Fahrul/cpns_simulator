@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
 import { logout } from '@/app/actions';
-import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClasses } from '@/components/ui/Button';
 
 export type AdminNavItem = {
@@ -60,6 +59,16 @@ function HomeIcon() {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
       <polyline points="9 22 9 12 15 12 15 22" />
+    </svg>
+  );
+}
+
+function GraduationCapIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+      <path d="M22 10v6" />
+      <path d="M6 12.5V16a6 6 0 0 0 12 0v-3.5" />
     </svg>
   );
 }
@@ -127,15 +136,18 @@ export function AdminShell({
         }`}
       >
         <div className="sticky top-0 flex h-screen flex-col gap-6 overflow-hidden bg-surface-dark p-4 text-white">
-          <div className={`flex items-center gap-2 ${collapsed ? 'flex-col' : ''}`}>
+          <div
+            className={`flex items-center gap-2 ${collapsed ? 'justify-center' : 'justify-between'}`}
+          >
             {!collapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-white">CPNS Simulator</p>
-                <p className="mt-0.5 text-xs text-slate-400">Admin monitoring</p>
-                <div className="mt-2">
-                  <Badge tone="info">Superuser</Badge>
-                </div>
-              </div>
+              <span
+                role="img"
+                aria-label="CPNS Simulator"
+                title="CPNS Simulator"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white"
+              >
+                <GraduationCapIcon />
+              </span>
             )}
             <button
               type="button"
@@ -159,18 +171,26 @@ export function AdminShell({
                   aria-label={item.label}
                   title={collapsed ? item.label : undefined}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     collapsed ? 'justify-center px-0' : ''
-                  } ${
-                    isActive
-                      ? 'bg-accent text-white'
-                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  } ${isActive ? 'text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'} ${
+                    collapsed && isActive
+                      ? 'after:absolute after:bottom-1 after:left-1/2 after:h-0.5 after:w-6 after:-translate-x-1/2 after:rounded-full after:bg-accent'
+                      : ''
                   }`}
                 >
                   <span aria-hidden className="shrink-0">
                     {item.icon}
                   </span>
-                  {!collapsed && <span className="whitespace-nowrap">{item.label}</span>}
+                  {!collapsed && (
+                    <span
+                      className={`whitespace-nowrap ${
+                        isActive ? 'underline decoration-accent decoration-2 underline-offset-4' : ''
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -180,11 +200,11 @@ export function AdminShell({
               href="/"
               aria-label="Beranda"
               title={collapsed ? 'Beranda' : undefined}
-              className={buttonClasses(
-                'secondary',
-                'md',
-                `w-full border-slate-700 ${collapsed ? 'px-0' : ''}`,
-              )}
+              className={
+                collapsed
+                  ? 'flex w-full items-center justify-center gap-2 rounded-full bg-white px-0 py-2 text-sm font-medium text-slate-900 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+                  : 'flex w-full items-center justify-start gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-900 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+              }
             >
               <span aria-hidden>
                 <HomeIcon />
@@ -192,18 +212,21 @@ export function AdminShell({
               {!collapsed && <span>Beranda</span>}
             </Link>
             <form action={logout}>
-              <Button
+              <button
                 type="submit"
-                variant="secondary"
                 aria-label="Logout"
                 title={collapsed ? 'Logout' : undefined}
-                className={`w-full ${collapsed ? 'px-0' : ''}`}
+                className={
+                  collapsed
+                    ? 'flex w-full items-center justify-center gap-2 rounded-full bg-white px-0 py-2 text-sm font-medium text-slate-900 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+                    : 'flex w-full items-center justify-start gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-900 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+                }
               >
                 <span aria-hidden>
                   <LogoutIcon />
                 </span>
                 {!collapsed && <span>Logout</span>}
-              </Button>
+              </button>
             </form>
           </div>
         </div>
@@ -217,18 +240,30 @@ export function AdminShell({
               aria-label="Navigasi admin"
               className="flex gap-1 overflow-x-auto lg:hidden"
             >
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-ink"
-                >
-                  <span aria-hidden className="[&>svg]:h-4 [&>svg]:w-4">
-                    {item.icon}
-                  </span>
-                  {item.label}
-                </Link>
-              ))}
+              {navItems.map((item) => {
+                const isActive = isActiveItem(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition hover:bg-slate-100 hover:text-ink ${
+                      isActive ? 'text-ink' : 'text-slate-600'
+                    }`}
+                  >
+                    <span aria-hidden className="[&>svg]:h-4 [&>svg]:w-4">
+                      {item.icon}
+                    </span>
+                    <span
+                      className={
+                        isActive ? 'underline decoration-accent decoration-2 underline-offset-4' : ''
+                      }
+                    >
+                      {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
             </nav>
             <div className="ml-auto flex shrink-0 items-center gap-2 lg:hidden">
               <Link href="/" className={buttonClasses('ghost', 'sm')}>
