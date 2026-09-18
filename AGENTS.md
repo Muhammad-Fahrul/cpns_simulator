@@ -95,9 +95,20 @@ mereka.
 
 ## Memulai Issue Baru
 
-Gunakan prompt /start-issue (lihat .github/prompts/start-issue.prompt.md)
-untuk memulai kerjaan dari issue baru — otomatis pull main, buat branch
-dengan prefix yang sesuai (feature/fix/chore), dan baca detail issue.
+Untuk memulai kerjaan dari issue baru:
+
+1. Jalankan: `git checkout main && git pull`
+2. Ambil detail issue: `gh issue view <nomor> --json title,body,labels`
+3. Buat branch dengan prefix yang sesuai tipe issue:
+   - `feature/issue-<nomor>-<slug>` untuk fitur baru
+   - `fix/issue-<nomor>-<slug>` untuk bug/perbaikan minor
+   - `chore/issue-<nomor>-<slug>` untuk hal non-fitur (docs, config, dsb)
+4. Mulai implementasi sesuai deskripsi issue, ikuti konvensi dokumen ini.
+
+Catatan penomoran: issue #18 tidak pernah ada (dilewati permanen — GitHub
+tidak memakai ulang nomor issue yang dihapus). Rangkaian modernisasi
+dashboard admin memakai #19–#25; nomor issue baru lanjut dari #26. Jangan
+mencari atau membuat ulang #18.
 
 ## Sebelum Submit PR
 
