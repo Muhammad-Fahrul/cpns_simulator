@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
-import { approveQuestion, rejectQuestion, logout } from '@/app/actions';
+import { approveQuestion, rejectQuestion } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
 
 type ReviewPageProps = {
@@ -61,24 +61,16 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10">
-      <div className="mx-auto max-w-4xl space-y-6">
-        <header className="flex flex-col justify-between gap-4 rounded-2xl bg-slate-900 p-8 text-white sm:flex-row sm:items-center">
-          <div>
-            <Link href="/admin" className="text-sm text-blue-300 hover:underline">
-              ← Kembali ke dashboard
-            </Link>
-            <h1 className="mt-3 text-3xl font-bold">
-              Review soal {contributorResult.data.nama ?? 'Contributor'}
-            </h1>
-            <p className="mt-2 text-slate-300">{contributorResult.data.email}</p>
-          </div>
-          <form action={logout}>
-            <button type="submit" className="rounded-lg bg-white px-4 py-2 text-sm text-slate-900">
-              Logout
-            </button>
-          </form>
-        </header>
+    <div className="mx-auto max-w-4xl space-y-6">
+        <div>
+          <Link href="/admin" className="text-sm font-medium text-blue-700 hover:underline">
+            ← Kembali ke dashboard
+          </Link>
+          <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
+            Review soal {contributorResult.data.nama ?? 'Contributor'}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">{contributorResult.data.email}</p>
+        </div>
 
         <p className="rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
           {questionsResult.data.length} soal pending dari contributor ini. Review setiap soal
@@ -197,7 +189,6 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
             );
           })
         )}
-      </div>
-    </main>
+    </div>
   );
 }

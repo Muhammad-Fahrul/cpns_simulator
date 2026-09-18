@@ -4,7 +4,6 @@ import { redirect } from 'next/navigation';
 import {
   approveContributorApplication,
   approveQuestion,
-  logout,
   rejectContributorApplication,
   rejectQuestion,
 } from '@/app/actions';
@@ -192,29 +191,8 @@ export default async function AdminPage() {
   });
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10">
-      <div className="mx-auto max-w-7xl space-y-8">
-        <header className="flex flex-col justify-between gap-4 rounded-2xl bg-slate-900 p-8 text-white sm:flex-row sm:items-center">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-blue-300">
-              CPNS Simulator
-            </p>
-            <h1 className="mt-2 text-3xl font-bold">Admin monitoring</h1>
-            <p className="mt-2 text-slate-300">Dashboard superuser dan antrian review.</p>
-          </div>
-          <div className="flex gap-3">
-            <Link href="/" className="rounded-lg border border-slate-600 px-4 py-2 text-sm">
-              Beranda
-            </Link>
-            <form action={logout}>
-              <button type="submit" className="rounded-lg bg-white px-4 py-2 text-sm text-slate-900">
-                Logout
-              </button>
-            </form>
-          </div>
-        </header>
-
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="space-y-8">
+        <section id="overview" className="grid scroll-mt-24 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ['Total user', profiles.length],
             ['Total attempt', attempts.length],
@@ -256,7 +234,7 @@ export default async function AdminPage() {
           </div>
         </section>
 
-        <section className="rounded-xl bg-white p-6 shadow-sm">
+        <section id="users" className="scroll-mt-24 rounded-xl bg-white p-6 shadow-sm">
           <h2 className="text-xl font-bold text-slate-900">Monitoring user</h2>
           <p className="mt-1 text-sm text-slate-500">Aktivitas terbaru ditampilkan lebih dahulu.</p>
           <div className="mt-5 overflow-x-auto">
@@ -278,7 +256,7 @@ export default async function AdminPage() {
           </div>
         </section>
 
-        <section className="grid gap-6 lg:grid-cols-2">
+        <section id="review" className="grid scroll-mt-24 gap-6 lg:grid-cols-2">
           <div className="rounded-xl bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-slate-900">Aplikasi contributor pending</h2>
             <div className="mt-5 space-y-4">
@@ -413,7 +391,7 @@ export default async function AdminPage() {
           </div>
         </section>
 
-        <section className="rounded-xl bg-white p-6 shadow-sm">
+        <section id="kontributor" className="scroll-mt-24 rounded-xl bg-white p-6 shadow-sm">
           <h2 className="text-xl font-bold text-slate-900">Soal berdasarkan pembuat</h2>
           <p className="mt-1 text-sm text-slate-500">
             Seluruh soal dikelompokkan berdasarkan contributor dan status review.
@@ -492,7 +470,6 @@ export default async function AdminPage() {
             </div>
           </div>
         </section>
-      </div>
-    </main>
+    </div>
   );
 }
