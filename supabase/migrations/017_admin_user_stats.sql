@@ -84,7 +84,7 @@ begin
       )
     group by u.user_id, c.code
     order by u.user_id, count(*) desc
-  ),
+  )
   select
     u.id,
     u.nama,
