@@ -5,6 +5,7 @@ import { UserTable, type AdminUserRow } from '@/components/admin/users/UserTable
 import { UserTablePagination } from '@/components/admin/users/UserTablePagination';
 import { UserTableToolbar } from '@/components/admin/users/UserTableToolbar';
 import { Card } from '@/components/ui/Card';
+import { buttonClasses } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SectionTitle } from '@/components/ui/SectionTitle';
 import {
@@ -62,7 +63,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
             title="Monitoring user"
             description={
               total > 0
-                ? `${total} user terdaftar · aktivitas terbaru per user.`
+                ? `${total} user terdaftar, aktivitas terbaru per user.`
                 : 'Aktivitas terbaru per user.'
             }
           />
@@ -85,7 +86,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
           {params.search && (
             <Link
               href="/admin/users"
-              className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+              className={buttonClasses('primary', 'md')}
             >
               Reset pencarian
             </Link>

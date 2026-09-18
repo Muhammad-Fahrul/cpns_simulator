@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { buttonClasses } from '@/components/ui/Button';
 import type { UserTableSort } from '@/lib/admin/user-table-params';
 
 function pageHref(page: number, search: string, sort: UserTableSort): string {
@@ -34,8 +35,7 @@ export function UserTablePagination({
   search: string;
   sort: UserTableSort;
 }) {
-  const linkClasses =
-    'rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50';
+  const linkClasses = buttonClasses('secondary', 'sm');
 
   return (
     <nav aria-label="Navigasi halaman user" className="flex flex-wrap items-center gap-2">
@@ -54,7 +54,7 @@ export function UserTablePagination({
           <span
             key={pageNumber}
             aria-current="page"
-            className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white"
+            className="rounded-full bg-ink px-3 py-2 text-sm font-medium text-white"
           >
             {pageNumber}
           </span>
@@ -80,7 +80,7 @@ export function UserTablePagination({
         </span>
       )}
 
-      <p className="ml-auto text-sm text-slate-500">
+      <p className="ml-auto text-sm text-ink-muted">
         Halaman {page} dari {pageCount}
       </p>
     </nav>

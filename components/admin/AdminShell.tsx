@@ -144,7 +144,7 @@ export function AdminShell({
               aria-controls="admin-sidebar"
               aria-label={collapsed ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'}
               title={collapsed ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'}
-              className="inline-flex shrink-0 items-center justify-center rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
+              className="inline-flex shrink-0 items-center justify-center rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {collapsed ? <ExpandIcon /> : <CollapseIcon />}
             </button>
@@ -159,7 +159,7 @@ export function AdminShell({
                   aria-label={item.label}
                   title={collapsed ? item.label : undefined}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 ${
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     collapsed ? 'justify-center px-0' : ''
                   } ${
                     isActive
