@@ -78,6 +78,27 @@ mereka.
 - Referensi lengkap selalu ada di `.env.example` — wajib diperbarui kalau menambah
   env var baru.
 
+## Testing
+
+- Unit test (Jest): logic murni yang berisiko tinggi kalau salah —
+  perhitungan skor, validasi role, transisi status soal (draft →
+  pending_review → approved/rejected)
+- E2E test (Playwright): alur kritis end-to-end — login → quiz → submit
+  → hasil; apply kontributor → submit soal → approval flow
+- Setiap fitur baru yang menyentuh logic di atas WAJIB disertai test yang
+  relevan sebelum PR dibuka — jangan cuma implementasi tanpa test
+- Jalankan sebelum push:
+  - npm run build
+  - npm run test
+  - npm run test:e2e (kalau fitur menyentuh alur kritis)
+- PR akan diblokir otomatis lewat CI/GitHub Actions kalau salah satu gagal
+
+## Memulai Issue Baru
+
+Gunakan prompt /start-issue (lihat .github/prompts/start-issue.prompt.md)
+untuk memulai kerjaan dari issue baru — otomatis pull main, buat branch
+dengan prefix yang sesuai (feature/fix/chore), dan baca detail issue.
+
 ## Sebelum Submit PR
 
 - Pastikan `npm run build` sukses tanpa error.
