@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 import { createClient } from '@/lib/supabase/server';
@@ -65,9 +64,6 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
   return (
     <div className="mx-auto max-w-4xl space-y-6">
         <div>
-          <Link href="/admin" className="text-sm font-medium text-blue-700 hover:underline">
-            ← Kembali ke dashboard
-          </Link>
           <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
             Review soal {contributorResult.data.nama ?? 'Contributor'}
           </h1>

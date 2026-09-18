@@ -57,9 +57,6 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/admin" className="text-sm font-medium text-blue-700 hover:underline">
-          ← Kembali ke dashboard
-        </Link>
         <div className="mt-3">
           <SectionTitle
             title="Monitoring user"

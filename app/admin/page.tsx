@@ -1,7 +1,5 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { buttonClasses } from '@/components/ui/Button';
 import { createClient } from '@/lib/supabase/server';
 import { bucketByWeek } from '@/lib/week-utils';
 import { StatCard } from '@/components/admin/StatCard';
@@ -119,7 +117,7 @@ export default async function AdminPage() {
 
   return (
     <div className="space-y-6">
-        <section id="overview" className="grid scroll-mt-24 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard title="Total user" value={totalUsers} icon={<StatIconUsers />} />
           <StatCard
             title="Total attempt"
@@ -161,23 +159,6 @@ export default async function AdminPage() {
             <div className="mt-4">
               <WeekBarChart data={questionBuckets} />
             </div>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-[28px] font-bold leading-tight text-ink">Monitoring user</h2>
-              <p className="mt-2 text-sm text-ink-muted">
-                {totalUsers} user terdaftar, kelola lewat halaman khusus.
-              </p>
-            </div>
-            <Link
-              href="/admin/users"
-              className={buttonClasses('primary', 'md')}
-            >
-              Buka monitoring user →
-            </Link>
           </div>
         </section>
     </div>
