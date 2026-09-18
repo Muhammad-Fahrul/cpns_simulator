@@ -8,13 +8,15 @@ import {
   rejectQuestion,
 } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
-
-function weekLabel(value: string) {
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-  }).format(new Date(value));
-}
+import { bucketByWeek } from '@/lib/week-utils';
+import { StatCard } from '@/components/admin/StatCard';
+import {
+  StatIconAttempts,
+  StatIconInbox,
+  StatIconQuestions,
+  StatIconUsers,
+} from '@/components/admin/StatIcons';
+import { WeekBarChart } from '@/components/admin/WeekBarChart';
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -43,6 +45,9 @@ export default async function AdminPage() {
     questionsResult,
     allQuestionsResult,
     answersResult,
+    profilesCountResult,
+    attemptsCountResult,
+    applicationStatusesResult,
   ] = await Promise.all([
     supabase.from('profiles').select('id, nama, email, created_at').order('created_at', {
       ascending: false,
@@ -70,6 +75,9 @@ export default async function AdminPage() {
       .select('id, pertanyaan, contributor_id, submitted_at, status, categories(code, name)')
       .order('submitted_at', { ascending: false }),
     supabase.from('attempt_answers').select('question_id, answered_at'),
+    supabase.from('profiles').select('id', { count: 'exact', head: true }),
+    supabase.from('attempts').select('id', { count: 'exact', head: true }),
+    supabase.from('contributor_applications').select('status'),
   ]);
 
   const firstError = [
@@ -79,6 +87,9 @@ export default async function AdminPage() {
     questionsResult.error,
     allQuestionsResult.error,
     answersResult.error,
+    profilesCountResult.error,
+    attemptsCountResult.error,
+    applicationStatusesResult.error,
   ].find(Boolean);
 
   if (firstError) {
@@ -131,29 +142,22 @@ export default async function AdminPage() {
     };
   });
 
-  const applicationCounts = applications.reduce<Record<string, number>>((counts, item) => {
-    const label = weekLabel(item.applied_at);
-    counts[label] = (counts[label] ?? 0) + 1;
-    return counts;
-  }, {});
-  const questionCounts = allQuestions.reduce<Record<string, number>>((counts, item) => {
-    if (!item.submitted_at) {
-      return counts;
-    }
-    const label = weekLabel(item.submitted_at);
-    counts[label] = (counts[label] ?? 0) + 1;
-    return counts;
-  }, {});
-  const allApplicationsResult = await supabase
-    .from('contributor_applications')
-    .select('status');
-  if (allApplicationsResult.error) {
-    throw new Error(`Gagal memuat approval rate: ${allApplicationsResult.error.message}`);
-  }
-  const approvedApplications = allApplicationsResult.data.filter(
+  const totalUsers = profilesCountResult.count ?? profiles.length;
+  const totalAttempts = attemptsCountResult.count ?? attempts.length;
+
+  const applicationBuckets = bucketByWeek(
+    applications.map((item) => item.applied_at),
+    { limit: 5 },
+  );
+  const questionBuckets = bucketByWeek(
+    allQuestions.map((item) => item.submitted_at),
+    { limit: 5 },
+  );
+  const applicationStatuses = applicationStatusesResult.data ?? [];
+  const approvedApplications = applicationStatuses.filter(
     (item) => item.status === 'approved',
   ).length;
-  const rejectedApplications = allApplicationsResult.data.filter(
+  const rejectedApplications = applicationStatuses.filter(
     (item) => item.status === 'rejected',
   ).length;
   const decidedApplications = approvedApplications + rejectedApplications;
@@ -193,17 +197,29 @@ export default async function AdminPage() {
   return (
     <div className="space-y-8">
         <section id="overview" className="grid scroll-mt-24 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            ['Total user', profiles.length],
-            ['Total attempt', attempts.length],
-            ['Aplikasi pending', applications.length],
-            ['Soal pending', pendingQuestions.length],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-xl bg-white p-5 shadow-sm">
-              <p className="text-sm text-slate-500">{label}</p>
-              <p className="mt-2 text-3xl font-bold text-slate-900">{value}</p>
-            </div>
-          ))}
+          <StatCard title="Total user" value={totalUsers} icon={<StatIconUsers />} tone="neutral" />
+          <StatCard
+            title="Total attempt"
+            value={totalAttempts}
+            icon={<StatIconAttempts />}
+            tone="info"
+          />
+          <StatCard
+            title="Aplikasi pending"
+            value={applications.length}
+            description="Perlu keputusan approve / reject"
+            icon={<StatIconInbox />}
+            tone="warning"
+            href="/admin#review"
+          />
+          <StatCard
+            title="Soal pending"
+            value={pendingQuestions.length}
+            description="Menunggu review soal"
+            icon={<StatIconQuestions />}
+            tone="warning"
+            href="/admin#review"
+          />
         </section>
 
         <section className="grid gap-6 lg:grid-cols-3">
@@ -216,20 +232,14 @@ export default async function AdminPage() {
           </div>
           <div className="rounded-xl bg-white p-6 shadow-sm">
             <h2 className="font-bold text-slate-900">Aplikasi per minggu</h2>
-            <div className="mt-4 space-y-2 text-sm">
-              {Object.entries(applicationCounts).slice(-5).map(([label, count]) => (
-                <p key={label} className="flex justify-between"><span>{label}</span><strong>{count}</strong></p>
-              ))}
-              {!Object.keys(applicationCounts).length && <p className="text-slate-500">Belum ada data.</p>}
+            <div className="mt-4">
+              <WeekBarChart data={applicationBuckets} />
             </div>
           </div>
           <div className="rounded-xl bg-white p-6 shadow-sm">
             <h2 className="font-bold text-slate-900">Submit soal per minggu</h2>
-            <div className="mt-4 space-y-2 text-sm">
-              {Object.entries(questionCounts).slice(-5).map(([label, count]) => (
-                <p key={label} className="flex justify-between"><span>{label}</span><strong>{count}</strong></p>
-              ))}
-              {!Object.keys(questionCounts).length && <p className="text-slate-500">Belum ada data.</p>}
+            <div className="mt-4">
+              <WeekBarChart data={questionBuckets} />
             </div>
           </div>
         </section>
