@@ -17,7 +17,7 @@ export function StatCard({
   href?: string;
 }) {
   const content = (
-    <Card className="p-4 transition-colors hover:border-slate-300">
+    <Card className="h-full p-4 transition-colors hover:border-slate-300">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-ink-muted">{title}</p>
         {icon && (
@@ -39,7 +39,7 @@ export function StatCard({
   }
 
   return (
-    <Link href={href} aria-label={`${title}: lihat detail`} className="block">
+    <Link href={href} aria-label={`${title}: lihat detail`} className="block h-full">
       {content}
     </Link>
   );
