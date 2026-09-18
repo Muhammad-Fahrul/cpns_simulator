@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { approveQuestion, rejectQuestion } from '@/app/actions';
+import { ApproveForm, RejectForm } from '@/components/admin/ApproveRejectButtons';
 import { kunciClass, scoreClassDefault, tkpScoreClass } from '@/lib/tkp-colors';
 
 export type ReviewQuestionOption = {
@@ -184,27 +185,16 @@ export function QuestionReviewCard({ question, contributorName }: QuestionReview
         </p>
       )}
       <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-        <form action={approveQuestion}>
-          <input type="hidden" name="questionId" value={question.id} />
-          <button
-            className="rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white"
-            type="submit"
-          >
-            Approve
-          </button>
-        </form>
-        <form action={rejectQuestion} className="flex flex-1 gap-2">
-          <input type="hidden" name="questionId" value={question.id} />
-          <input
-            required
-            name="rejectionReason"
-            placeholder="Alasan reject"
-            className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm"
-          />
-          <button className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white" type="submit">
-            Reject
-          </button>
-        </form>
+        <ApproveForm
+          action={approveQuestion}
+          entityField="questionId"
+          entityValue={question.id}
+        />
+        <RejectForm
+          action={rejectQuestion}
+          entityField="questionId"
+          entityValue={question.id}
+        />
       </div>
     </article>
   );

@@ -491,12 +491,26 @@ export async function revokeQuestionAccess(formData: FormData) {
   return updateQuestionAccess(formData, 'revoked');
 }
 
-export async function approveContributorApplication(formData: FormData) {
+// Result type for the admin approve/reject actions. Errors are returned (not
+// thrown) so the client forms can display them inline via useActionState.
+export type AdminActionResult = { ok: true } | { ok: false; error: string };
+
+function actionOk(): AdminActionResult {
+  return { ok: true };
+}
+
+function actionFail(error: unknown, fallback: string): AdminActionResult {
+  return { ok: false, error: error instanceof Error ? error.message : fallback };
+}
+
+export async function approveContributorApplication(
+  formData: FormData,
+): Promise<AdminActionResult> {
   const { supabase, user } = await requireSuperuser();
   const applicationId = String(formData.get('applicationId') ?? '');
 
   if (!applicationId) {
-    throw new Error('Application ID wajib diisi.');
+    return { ok: false, error: 'Application ID wajib diisi.' };
   }
 
   const { data: application, error: applicationError } = await supabase
@@ -507,7 +521,7 @@ export async function approveContributorApplication(formData: FormData) {
     .single();
 
   if (applicationError || !application) {
-    throw new Error('Application pending tidak ditemukan.');
+    return { ok: false, error: 'Application pending tidak ditemukan.' };
   }
 
   const now = new Date().toISOString();
@@ -517,7 +531,7 @@ export async function approveContributorApplication(formData: FormData) {
     .eq('id', applicationId);
 
   if (error) {
-    throw new Error(`Gagal menyetujui application: ${error.message}`);
+    return { ok: false, error: `Gagal menyetujui application: ${error.message}` };
   }
 
   await createNotification(
@@ -528,15 +542,23 @@ export async function approveContributorApplication(formData: FormData) {
   );
 
   revalidatePath('/admin');
+  return actionOk();
 }
 
-export async function rejectContributorApplication(formData: FormData) {
+export async function rejectContributorApplication(
+  formData: FormData,
+): Promise<AdminActionResult> {
   const { supabase, user } = await requireSuperuser();
   const applicationId = String(formData.get('applicationId') ?? '');
-  const rejectionReason = normalizeText(formData.get('rejectionReason'), 'Alasan penolakan', MAX_REASON_LENGTH);
+  let rejectionReason: string;
+  try {
+    rejectionReason = normalizeText(formData.get('rejectionReason'), 'Alasan penolakan', MAX_REASON_LENGTH);
+  } catch (error) {
+    return actionFail(error, 'Alasan penolakan tidak valid.');
+  }
 
   if (!applicationId) {
-    throw new Error('Application ID wajib diisi.');
+    return { ok: false, error: 'Application ID wajib diisi.' };
   }
 
   const { data: application, error: applicationError } = await supabase
@@ -547,7 +569,7 @@ export async function rejectContributorApplication(formData: FormData) {
     .single();
 
   if (applicationError || !application) {
-    throw new Error('Application pending tidak ditemukan.');
+    return { ok: false, error: 'Application pending tidak ditemukan.' };
   }
 
   const { error } = await supabase
@@ -561,7 +583,7 @@ export async function rejectContributorApplication(formData: FormData) {
     .eq('id', applicationId);
 
   if (error) {
-    throw new Error(`Gagal menolak application: ${error.message}`);
+    return { ok: false, error: `Gagal menolak application: ${error.message}` };
   }
 
   await createNotification(
@@ -572,14 +594,15 @@ export async function rejectContributorApplication(formData: FormData) {
   );
 
   revalidatePath('/admin');
+  return actionOk();
 }
 
-export async function approveQuestion(formData: FormData) {
+export async function approveQuestion(formData: FormData): Promise<AdminActionResult> {
   const { supabase, user } = await requireSuperuser();
   const questionId = String(formData.get('questionId') ?? '');
 
   if (!questionId) {
-    throw new Error('Question ID wajib diisi.');
+    return { ok: false, error: 'Question ID wajib diisi.' };
   }
 
   const { data: question, error: questionError } = await supabase
@@ -590,7 +613,7 @@ export async function approveQuestion(formData: FormData) {
     .single();
 
   if (questionError || !question) {
-    throw new Error('Soal pending review tidak ditemukan.');
+    return { ok: false, error: 'Soal pending review tidak ditemukan.' };
   }
 
   const { error } = await supabase
@@ -599,7 +622,7 @@ export async function approveQuestion(formData: FormData) {
     .eq('id', questionId);
 
   if (error) {
-    throw new Error(`Gagal menyetujui soal: ${error.message}`);
+    return { ok: false, error: `Gagal menyetujui soal: ${error.message}` };
   }
 
   if (question.contributor_id) {
@@ -612,15 +635,24 @@ export async function approveQuestion(formData: FormData) {
   }
 
   revalidatePath('/admin');
+  if (question.contributor_id) {
+    revalidatePath(`/admin/review/${question.contributor_id}`, 'page');
+  }
+  return actionOk();
 }
 
-export async function rejectQuestion(formData: FormData) {
+export async function rejectQuestion(formData: FormData): Promise<AdminActionResult> {
   const { supabase, user } = await requireSuperuser();
   const questionId = String(formData.get('questionId') ?? '');
-  const rejectionReason = normalizeText(formData.get('rejectionReason'), 'Alasan penolakan', MAX_REASON_LENGTH);
+  let rejectionReason: string;
+  try {
+    rejectionReason = normalizeText(formData.get('rejectionReason'), 'Alasan penolakan', MAX_REASON_LENGTH);
+  } catch (error) {
+    return actionFail(error, 'Alasan penolakan tidak valid.');
+  }
 
   if (!questionId) {
-    throw new Error('Question ID wajib diisi.');
+    return { ok: false, error: 'Question ID wajib diisi.' };
   }
 
   const { data: question, error: questionError } = await supabase
@@ -631,7 +663,7 @@ export async function rejectQuestion(formData: FormData) {
     .single();
 
   if (questionError || !question) {
-    throw new Error('Soal pending review tidak ditemukan.');
+    return { ok: false, error: 'Soal pending review tidak ditemukan.' };
   }
 
   const { error } = await supabase
@@ -645,7 +677,7 @@ export async function rejectQuestion(formData: FormData) {
     .eq('id', questionId);
 
   if (error) {
-    throw new Error(`Gagal menolak soal: ${error.message}`);
+    return { ok: false, error: `Gagal menolak soal: ${error.message}` };
   }
 
   if (question.contributor_id) {
@@ -658,6 +690,10 @@ export async function rejectQuestion(formData: FormData) {
   }
 
   revalidatePath('/admin');
+  if (question.contributor_id) {
+    revalidatePath(`/admin/review/${question.contributor_id}`, 'page');
+  }
+  return actionOk();
 }
 
 export async function flagQuestionNeedsReapproval(questionId: string, reason?: string) {
