@@ -29,7 +29,7 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
     redirect('/');
   }
 
-  const [contributorResult, questionsResult] = await Promise.all([
+  const [contributorResult, questionsResult, pendingCountResult] = await Promise.all([
     supabase.from('profiles').select('id, nama, email').eq('id', contributorId).maybeSingle(),
     supabase
       .from('questions')
@@ -38,13 +38,21 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
       )
       .eq('contributor_id', contributorId)
       .eq('status', 'pending_review')
-      .order('submitted_at', { ascending: true }),
+      .order('submitted_at', { ascending: true })
+      .range(0, 99),
+    supabase
+      .from('questions')
+      .select('id', { count: 'exact', head: true })
+      .eq('contributor_id', contributorId)
+      .eq('status', 'pending_review'),
   ]);
 
-  if (contributorResult.error || questionsResult.error) {
+  if (contributorResult.error || questionsResult.error || pendingCountResult.error) {
     throw new Error(
       `Gagal memuat review contributor: ${
-        contributorResult.error?.message ?? questionsResult.error?.message
+        contributorResult.error?.message ??
+        questionsResult.error?.message ??
+        pendingCountResult.error?.message
       }`,
     );
   }
@@ -52,6 +60,7 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
     notFound();
   }
   const contributorName = contributorResult.data.nama ?? 'Contributor';
+  const pendingTotal = pendingCountResult.count ?? questionsResult.data.length;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -66,8 +75,10 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
         </div>
 
         <p className="rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
-          {questionsResult.data.length} soal pending dari contributor ini. Review setiap soal
+          {pendingTotal} soal pending dari contributor ini. Review setiap soal
           sebelum menyetujui atau menolaknya.
+          {pendingTotal > questionsResult.data.length &&
+            ` (menampilkan ${questionsResult.data.length} antrean terlama)`}
         </p>
 
         {!questionsResult.data.length ? (

@@ -39,54 +39,98 @@ export default async function AdminPage() {
     redirect('/');
   }
 
+  // Chart mingguan hanya menampilkan 5 bucket terakhir, jadi cukup ambil
+  // submitted_at ~6 minggu terakhir dengan batas eksplisit.
+  const chartCutoff = new Date();
+  chartCutoff.setDate(chartCutoff.getDate() - 42);
+
   const [
     profilesResult,
     applicationsResult,
+    applicationsPendingCountResult,
     questionsResult,
-    allQuestionsResult,
+    questionsPendingCountResult,
+    recentQuestionsResult,
+    clusterBaseResult,
     questionAttemptsResult,
     profilesCountResult,
     attemptsCountResult,
-    applicationStatusesResult,
+    approvedApplicationsCountResult,
+    rejectedApplicationsCountResult,
+    approvedQuestionsResult,
   ] = await Promise.all([
-    supabase.from('profiles').select('id, nama, email, created_at').order('created_at', {
-      ascending: false,
-    }),
+    supabase
+      .from('profiles')
+      .select('id, nama, email, created_at')
+      .order('created_at', { ascending: false })
+      .range(0, 999),
     supabase
       .from('contributor_applications')
       .select(
         'id, user_id, nama_lengkap, kategori_diminati, sumber_tahu_app, alasan, applied_at',
       )
       .eq('status', 'pending')
-      .order('applied_at', { ascending: true }),
+      .order('applied_at', { ascending: true })
+      .range(0, 99),
+    supabase
+      .from('contributor_applications')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending'),
     supabase
       .from('questions')
       .select(
         'id, pertanyaan, subcategory, konteks, pembahasan, image_url, image_alt_text, contributor_id, submitted_at, status, categories(code, name), question_options(id, label, teks, is_kunci_jawaban, indikator_kualitas, skor, urutan), question_images(id, image_url, label, urutan)',
       )
       .eq('status', 'pending_review')
-      .order('submitted_at', { ascending: true }),
+      .order('submitted_at', { ascending: true })
+      .range(0, 99),
     supabase
       .from('questions')
-      .select('id, pertanyaan, contributor_id, submitted_at, status, categories(code, name)')
-      .order('submitted_at', { ascending: false }),
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending_review'),
     supabase
       .from('questions')
-      .select('id, pertanyaan, categories(code), attempt_answers(count)'),
+      .select('submitted_at')
+      .gte('submitted_at', chartCutoff.toISOString())
+      .order('submitted_at', { ascending: false })
+      .range(0, 999),
+    supabase.from('questions').select('contributor_id, status').range(0, 999),
+    supabase
+      .from('questions')
+      .select('id, pertanyaan, categories(code), attempt_answers(count)')
+      .range(0, 999),
     supabase.from('profiles').select('id', { count: 'exact', head: true }),
     supabase.from('attempts').select('id', { count: 'exact', head: true }),
-    supabase.from('contributor_applications').select('status'),
+    supabase
+      .from('contributor_applications')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'approved'),
+    supabase
+      .from('contributor_applications')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'rejected'),
+    supabase
+      .from('questions')
+      .select('contributor_id')
+      .eq('status', 'approved')
+      .not('contributor_id', 'is', null)
+      .range(0, 999),
   ]);
 
   const firstError = [
     profilesResult.error,
     applicationsResult.error,
+    applicationsPendingCountResult.error,
     questionsResult.error,
-    allQuestionsResult.error,
+    questionsPendingCountResult.error,
+    recentQuestionsResult.error,
+    clusterBaseResult.error,
     questionAttemptsResult.error,
     profilesCountResult.error,
     attemptsCountResult.error,
-    applicationStatusesResult.error,
+    approvedApplicationsCountResult.error,
+    rejectedApplicationsCountResult.error,
+    approvedQuestionsResult.error,
   ].find(Boolean);
 
   if (firstError) {
@@ -96,13 +140,15 @@ export default async function AdminPage() {
   const profiles = profilesResult.data ?? [];
   const applications = applicationsResult.data ?? [];
   const pendingQuestions = questionsResult.data ?? [];
-  const allQuestions = allQuestionsResult.data ?? [];
+  const pendingApplicationsTotal = applicationsPendingCountResult.count ?? applications.length;
+  const pendingQuestionsTotal = questionsPendingCountResult.count ?? pendingQuestions.length;
   const profileById = new Map(profiles.map((item) => [item.id, item]));
-  const questionClusters = new Map<string, typeof allQuestions>();
-  allQuestions.forEach((question) => {
-    const cluster = questionClusters.get(question.contributor_id ?? 'unassigned') ?? [];
-    cluster.push(question);
-    questionClusters.set(question.contributor_id ?? 'unassigned', cluster);
+  const questionClusters = new Map<string, { status: string | null }[]>();
+  (clusterBaseResult.data ?? []).forEach((question) => {
+    const key = question.contributor_id ?? 'unassigned';
+    const cluster = questionClusters.get(key) ?? [];
+    cluster.push({ status: question.status });
+    questionClusters.set(key, cluster);
   });
 
   const totalUsers = profilesCountResult.count ?? profiles.length;
@@ -113,31 +159,18 @@ export default async function AdminPage() {
     { limit: 5 },
   );
   const questionBuckets = bucketByWeek(
-    allQuestions.map((item) => item.submitted_at),
+    (recentQuestionsResult.data ?? []).map((item) => item.submitted_at),
     { limit: 5 },
   );
-  const applicationStatuses = applicationStatusesResult.data ?? [];
-  const approvedApplications = applicationStatuses.filter(
-    (item) => item.status === 'approved',
-  ).length;
-  const rejectedApplications = applicationStatuses.filter(
-    (item) => item.status === 'rejected',
-  ).length;
+  const approvedApplications = approvedApplicationsCountResult.count ?? 0;
+  const rejectedApplications = rejectedApplicationsCountResult.count ?? 0;
   const decidedApplications = approvedApplications + rejectedApplications;
   const approvalRate = decidedApplications
     ? Math.round((approvedApplications / decidedApplications) * 100)
     : 0;
 
   const approvedQuestionCounts = new Map<string, number>();
-  const approvedQuestionsResult = await supabase
-    .from('questions')
-    .select('contributor_id')
-    .eq('status', 'approved')
-    .not('contributor_id', 'is', null);
-  if (approvedQuestionsResult.error) {
-    throw new Error(`Gagal memuat ranking contributor: ${approvedQuestionsResult.error.message}`);
-  }
-  approvedQuestionsResult.data.forEach((question) => {
+  (approvedQuestionsResult.data ?? []).forEach((question) => {
     if (question.contributor_id) {
       approvedQuestionCounts.set(
         question.contributor_id,
@@ -211,7 +244,7 @@ export default async function AdminPage() {
           />
           <StatCard
             title="Aplikasi pending"
-            value={applications.length}
+            value={pendingApplicationsTotal}
             description="Perlu keputusan approve / reject"
             icon={<StatIconInbox />}
             tone="warning"
@@ -219,7 +252,7 @@ export default async function AdminPage() {
           />
           <StatCard
             title="Soal pending"
-            value={pendingQuestions.length}
+            value={pendingQuestionsTotal}
             description="Menunggu review soal"
             icon={<StatIconQuestions />}
             tone="warning"
@@ -290,6 +323,11 @@ export default async function AdminPage() {
                 </div>
               ))}
               {!applications.length && <p className="text-sm text-slate-500">Tidak ada antrian.</p>}
+              {pendingApplicationsTotal > applications.length && (
+                <p className="text-sm text-slate-500">
+                  Menampilkan {applications.length} antrean terlama dari {pendingApplicationsTotal}.
+                </p>
+              )}
             </div>
           </div>
 
@@ -306,6 +344,11 @@ export default async function AdminPage() {
                 />
               ))}
               {!pendingQuestions.length && <p className="text-sm text-slate-500">Tidak ada antrian.</p>}
+              {pendingQuestionsTotal > pendingQuestions.length && (
+                <p className="text-sm text-slate-500">
+                  Menampilkan {pendingQuestions.length} antrean terlama dari {pendingQuestionsTotal}.
+                </p>
+              )}
             </div>
           </div>
         </section>
@@ -322,7 +365,8 @@ export default async function AdminPage() {
                 profileById.get(contributorId)?.nama ??
                 (contributorId === 'unassigned' ? 'Soal umum' : 'Contributor tidak ditemukan');
               const statusCounts = questions.reduce<Record<string, number>>((counts, question) => {
-                counts[question.status] = (counts[question.status] ?? 0) + 1;
+                const key = question.status ?? 'unknown';
+                counts[key] = (counts[key] ?? 0) + 1;
                 return counts;
               }, {});
 
