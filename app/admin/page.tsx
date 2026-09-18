@@ -6,6 +6,7 @@ import {
   rejectContributorApplication,
 } from '@/app/actions';
 import { ApproveForm, RejectForm } from '@/components/admin/ApproveRejectButtons';
+import { buttonClasses } from '@/components/ui/Button';
 import { createClient } from '@/lib/supabase/server';
 import { bucketByWeek } from '@/lib/week-utils';
 import { ContributorCluster } from '@/components/admin/ContributorCluster';
@@ -233,21 +234,19 @@ export default async function AdminPage() {
   );
 
   return (
-    <div className="space-y-8">
-        <section id="overview" className="grid scroll-mt-24 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard title="Total user" value={totalUsers} icon={<StatIconUsers />} tone="neutral" />
+    <div className="space-y-6">
+        <section id="overview" className="grid scroll-mt-24 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard title="Total user" value={totalUsers} icon={<StatIconUsers />} />
           <StatCard
             title="Total attempt"
             value={totalAttempts}
             icon={<StatIconAttempts />}
-            tone="info"
           />
           <StatCard
             title="Aplikasi pending"
             value={pendingApplicationsTotal}
             description="Perlu keputusan approve / reject"
             icon={<StatIconInbox />}
-            tone="warning"
             href="/admin#review"
           />
           <StatCard
@@ -255,44 +254,43 @@ export default async function AdminPage() {
             value={pendingQuestionsTotal}
             description="Menunggu review soal"
             icon={<StatIconQuestions />}
-            tone="warning"
             href="/admin#review"
           />
         </section>
 
-        <section className="grid gap-6 lg:grid-cols-3">
-          <div className="rounded-xl bg-white p-6 shadow-sm">
-            <h2 className="font-bold text-slate-900">Approval rate</h2>
-            <p className="mt-4 text-4xl font-bold text-blue-600">{approvalRate}%</p>
-            <p className="mt-2 text-sm text-slate-600">
-              {approvedApplications} approved · {rejectedApplications} rejected
+        <section className="grid gap-4 lg:grid-cols-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 className="text-[28px] font-bold leading-tight text-ink">Approval rate</h2>
+            <p className="mt-3 text-[40px] font-bold leading-none text-ink">{approvalRate}%</p>
+            <p className="mt-2 text-sm text-ink-muted">
+              {approvedApplications} approved, {rejectedApplications} rejected
             </p>
           </div>
-          <div className="rounded-xl bg-white p-6 shadow-sm">
-            <h2 className="font-bold text-slate-900">Aplikasi per minggu</h2>
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 className="text-[28px] font-bold leading-tight text-ink">Aplikasi per minggu</h2>
             <div className="mt-4">
               <WeekBarChart data={applicationBuckets} />
             </div>
           </div>
-          <div className="rounded-xl bg-white p-6 shadow-sm">
-            <h2 className="font-bold text-slate-900">Submit soal per minggu</h2>
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 className="text-[28px] font-bold leading-tight text-ink">Submit soal per minggu</h2>
             <div className="mt-4">
               <WeekBarChart data={questionBuckets} />
             </div>
           </div>
         </section>
 
-        <section className="rounded-xl bg-white p-6 shadow-sm">
+        <section className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Monitoring user</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {totalUsers} user terdaftar · kelola lewat halaman khusus.
+              <h2 className="text-[28px] font-bold leading-tight text-ink">Monitoring user</h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                {totalUsers} user terdaftar, kelola lewat halaman khusus.
               </p>
             </div>
             <Link
               href="/admin/users"
-              className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+              className={buttonClasses('primary', 'md')}
             >
               Buka monitoring user →
             </Link>
@@ -301,7 +299,7 @@ export default async function AdminPage() {
 
         <section id="review" className="grid scroll-mt-24 gap-6 lg:grid-cols-2">
           <div className="rounded-xl bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-bold text-slate-900">Aplikasi contributor pending</h2>
+            <h2 className="text-[28px] font-bold leading-tight text-ink">Aplikasi contributor pending</h2>
             <div className="mt-5 space-y-4">
               {applications.map((application) => (
                 <div key={application.id} className="rounded-lg border p-4">
@@ -332,7 +330,7 @@ export default async function AdminPage() {
           </div>
 
           <div className="rounded-xl bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-bold text-slate-900">Soal pending review</h2>
+            <h2 className="text-[28px] font-bold leading-tight text-ink">Soal pending review</h2>
             <div className="mt-5 space-y-4">
               {pendingQuestions.map((question) => (
                 <QuestionReviewCard
@@ -354,7 +352,7 @@ export default async function AdminPage() {
         </section>
 
         <section id="kontributor" className="scroll-mt-24 rounded-xl bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-bold text-slate-900">Soal berdasarkan pembuat</h2>
+          <h2 className="text-[28px] font-bold leading-tight text-ink">Soal berdasarkan pembuat</h2>
           <p className="mt-1 text-sm text-slate-500">
             Seluruh soal dikelompokkan berdasarkan contributor dan status review.
           </p>
@@ -387,7 +385,7 @@ export default async function AdminPage() {
 
         <section className="grid gap-6 lg:grid-cols-2">
           <div className="rounded-xl bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-bold text-slate-900">Kontributor paling aktif</h2>
+            <h2 className="text-[28px] font-bold leading-tight text-ink">Kontributor paling aktif</h2>
             <div className="mt-4 space-y-2">
               {contributorRanking.map(([id, count], index) => (
                 <p key={id} className="flex justify-between text-sm"><span>#{index + 1} {profileById.get(id)?.nama ?? id}</span><strong>{count} soal approved</strong></p>
@@ -396,7 +394,7 @@ export default async function AdminPage() {
             </div>
           </div>
           <div className="rounded-xl bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-bold text-slate-900">Attempt per soal</h2>
+            <h2 className="text-[28px] font-bold leading-tight text-ink">Attempt per soal</h2>
             <p className="mt-1 text-sm text-slate-500">Ranking berdasarkan jawaban yang tersimpan.</p>
             <div className="mt-4 space-y-3">
               {questionAttemptRanking.map((entry) => (
