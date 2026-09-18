@@ -13,16 +13,16 @@ export function WeekBarChart({ data }: { data: WeekBucket[] }) {
       {data.map((item) => (
         <li key={item.key}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="text-slate-600">{item.label}</span>
-            <strong className="text-slate-900">{item.count}</strong>
+            <span className="text-ink-muted">{item.label}</span>
+            <strong className="text-ink">{item.count}</strong>
           </div>
           <div
-            className="mt-1 h-2 overflow-hidden rounded-full bg-blue-100"
+            className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"
             role="img"
             aria-label={`${item.label}: ${item.count}`}
           >
             <div
-              className="h-full rounded-full bg-blue-600"
+              className="h-full rounded-full bg-accent"
               style={{ width: `${Math.round((item.count / max) * 100)}%` }}
             />
           </div>
