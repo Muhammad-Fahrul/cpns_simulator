@@ -8,6 +8,7 @@ import {
 import { ApproveForm, RejectForm } from '@/components/admin/ApproveRejectButtons';
 import { createClient } from '@/lib/supabase/server';
 import { bucketByWeek } from '@/lib/week-utils';
+import { ContributorCluster } from '@/components/admin/ContributorCluster';
 import { QuestionReviewCard } from '@/components/admin/QuestionReviewCard';
 import { StatCard } from '@/components/admin/StatCard';
 import {
@@ -43,7 +44,7 @@ export default async function AdminPage() {
     applicationsResult,
     questionsResult,
     allQuestionsResult,
-    answersResult,
+    questionAttemptsResult,
     profilesCountResult,
     attemptsCountResult,
     applicationStatusesResult,
@@ -69,7 +70,9 @@ export default async function AdminPage() {
       .from('questions')
       .select('id, pertanyaan, contributor_id, submitted_at, status, categories(code, name)')
       .order('submitted_at', { ascending: false }),
-    supabase.from('attempt_answers').select('question_id, answered_at'),
+    supabase
+      .from('questions')
+      .select('id, pertanyaan, categories(code), attempt_answers(count)'),
     supabase.from('profiles').select('id', { count: 'exact', head: true }),
     supabase.from('attempts').select('id', { count: 'exact', head: true }),
     supabase.from('contributor_applications').select('status'),
@@ -80,7 +83,7 @@ export default async function AdminPage() {
     applicationsResult.error,
     questionsResult.error,
     allQuestionsResult.error,
-    answersResult.error,
+    questionAttemptsResult.error,
     profilesCountResult.error,
     attemptsCountResult.error,
     applicationStatusesResult.error,
@@ -94,7 +97,6 @@ export default async function AdminPage() {
   const applications = applicationsResult.data ?? [];
   const pendingQuestions = questionsResult.data ?? [];
   const allQuestions = allQuestionsResult.data ?? [];
-  const answers = answersResult.data ?? [];
   const profileById = new Map(profiles.map((item) => [item.id, item]));
   const questionClusters = new Map<string, typeof allQuestions>();
   allQuestions.forEach((question) => {
@@ -147,13 +149,55 @@ export default async function AdminPage() {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
 
-  const questionAttemptCounts = new Map<string, number>();
-  answers.forEach((answer) => {
-    questionAttemptCounts.set(
-      answer.question_id,
-      (questionAttemptCounts.get(answer.question_id) ?? 0) + 1,
-    );
+  const questionAttemptRanking = (questionAttemptsResult.data ?? [])
+    .map((question) => {
+      const category = Array.isArray(question.categories)
+        ? question.categories[0]
+        : question.categories;
+      const count = Array.isArray(question.attempt_answers)
+        ? (question.attempt_answers[0]?.count ?? 0)
+        : 0;
+      return {
+        id: question.id,
+        pertanyaan: question.pertanyaan,
+        categoryCode: category?.code ?? null,
+        count,
+      };
+    })
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+  const topAttemptCount = questionAttemptRanking[0]?.count ?? 0;
+
+  // Fetch only the newest 3 questions per contributor cluster so the section
+  // stays light; cluster totals still come from the full `allQuestions`.
+  const clusterKeys = [...questionClusters.keys()].sort((firstId, secondId) => {
+    const firstName =
+      profileById.get(firstId)?.nama ?? (firstId === 'unassigned' ? 'Soal umum' : firstId);
+    const secondName =
+      profileById.get(secondId)?.nama ??
+      (secondId === 'unassigned' ? 'Soal umum' : secondId);
+    return firstName.localeCompare(secondName, 'id');
   });
+  const clusterRowsResults = await Promise.all(
+    clusterKeys.map((contributorId) => {
+      const base = supabase
+        .from('questions')
+        .select('id, pertanyaan, status, categories(code, name)')
+        .order('submitted_at', { ascending: false })
+        .range(0, 2);
+      return contributorId === 'unassigned'
+        ? base.is('contributor_id', null)
+        : base.eq('contributor_id', contributorId);
+    }),
+  );
+  const clusterRowsError = clusterRowsResults.find((result) => result.error)?.error;
+  if (clusterRowsError) {
+    throw new Error(`Gagal memuat cluster soal: ${clusterRowsError.message}`);
+  }
+  const clusterRowsById = new Map(
+    clusterKeys.map((contributorId, index) => [contributorId, clusterRowsResults[index].data ?? []]),
+  );
 
   return (
     <div className="space-y-8">
@@ -272,54 +316,27 @@ export default async function AdminPage() {
             Seluruh soal dikelompokkan berdasarkan contributor dan status review.
           </p>
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
-            {[...questionClusters.entries()]
-              .sort(([firstId], [secondId]) => {
-                const firstName = profileById.get(firstId)?.nama ?? (firstId === 'unassigned' ? 'Soal umum' : firstId);
-                const secondName = profileById.get(secondId)?.nama ?? (secondId === 'unassigned' ? 'Soal umum' : secondId);
-                return firstName.localeCompare(secondName, 'id');
-              })
-              .map(([contributorId, questions]) => {
-                const contributorName =
-                  profileById.get(contributorId)?.nama ??
-                  (contributorId === 'unassigned' ? 'Soal umum' : 'Contributor tidak ditemukan');
-                const statusCounts = questions.reduce<Record<string, number>>((counts, question) => {
-                  counts[question.status] = (counts[question.status] ?? 0) + 1;
-                  return counts;
-                }, {});
+            {clusterKeys.map((contributorId) => {
+              const questions = questionClusters.get(contributorId) ?? [];
+              const contributorName =
+                profileById.get(contributorId)?.nama ??
+                (contributorId === 'unassigned' ? 'Soal umum' : 'Contributor tidak ditemukan');
+              const statusCounts = questions.reduce<Record<string, number>>((counts, question) => {
+                counts[question.status] = (counts[question.status] ?? 0) + 1;
+                return counts;
+              }, {});
 
-                return (
-                  <div key={contributorId} className="rounded-lg border p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="font-semibold text-slate-900">{contributorName}</h3>
-                        <p className="text-sm text-slate-500">{questions.length} soal</p>
-                      </div>
-                      <div className="flex flex-wrap justify-end gap-1 text-xs">
-                        {Object.entries(statusCounts).map(([status, count]) => (
-                          <span key={status} className="rounded-full bg-slate-100 px-2 py-1 text-slate-600">
-                            {status}: {count}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="mt-3 space-y-2">
-                      {questions.map((question) => {
-                        const category = Array.isArray(question.categories)
-                          ? question.categories[0]
-                          : question.categories;
-                        return (
-                          <div key={question.id} className="rounded-md bg-slate-50 p-3 text-sm">
-                            <p className="font-medium text-slate-800">{question.pertanyaan}</p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              {category?.code ?? 'Kategori'} · {question.status}
-                            </p>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
+              return (
+                <ContributorCluster
+                  key={contributorId}
+                  contributorId={contributorId === 'unassigned' ? null : contributorId}
+                  contributorName={contributorName}
+                  total={questions.length}
+                  statusCounts={statusCounts}
+                  rows={clusterRowsById.get(contributorId) ?? []}
+                />
+              );
+            })}
           </div>
           {!questionClusters.size && <p className="mt-5 text-sm text-slate-500">Belum ada soal.</p>}
         </section>
@@ -337,11 +354,31 @@ export default async function AdminPage() {
           <div className="rounded-xl bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-slate-900">Attempt per soal</h2>
             <p className="mt-1 text-sm text-slate-500">Ranking berdasarkan jawaban yang tersimpan.</p>
-            <div className="mt-4 space-y-2">
-              {[...questionAttemptCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, count]) => (
-                <p key={id} className="flex justify-between text-sm"><span className="truncate pr-4">{id}</span><strong>{count}</strong></p>
+            <div className="mt-4 space-y-3">
+              {questionAttemptRanking.map((entry) => (
+                <div key={entry.id}>
+                  <p className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="min-w-0 flex-1 truncate font-medium text-slate-800">
+                      {entry.pertanyaan}
+                    </span>
+                    <strong className="shrink-0 text-slate-900">{entry.count}</strong>
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">{entry.categoryCode ?? 'Kategori'}</p>
+                  <div
+                    className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
+                    role="img"
+                    aria-label={`${entry.count} attempt`}
+                  >
+                    <div
+                      className="h-full rounded-full bg-blue-600"
+                      style={{
+                        width: `${topAttemptCount ? Math.round((entry.count / topAttemptCount) * 100) : 0}%`,
+                      }}
+                    />
+                  </div>
+                </div>
               ))}
-              {!questionAttemptCounts.size && <p className="text-sm text-slate-500">Belum ada data.</p>}
+              {!questionAttemptRanking.length && <p className="text-sm text-slate-500">Belum ada data.</p>}
             </div>
           </div>
         </section>
