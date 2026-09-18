@@ -40,7 +40,6 @@ export default async function AdminPage() {
 
   const [
     profilesResult,
-    attemptsResult,
     applicationsResult,
     questionsResult,
     allQuestionsResult,
@@ -52,10 +51,6 @@ export default async function AdminPage() {
     supabase.from('profiles').select('id, nama, email, created_at').order('created_at', {
       ascending: false,
     }),
-    supabase
-      .from('attempts')
-      .select('id, user_id, category_id, score, created_at, categories(code, name)')
-      .order('created_at', { ascending: false }),
     supabase
       .from('contributor_applications')
       .select(
@@ -82,7 +77,6 @@ export default async function AdminPage() {
 
   const firstError = [
     profilesResult.error,
-    attemptsResult.error,
     applicationsResult.error,
     questionsResult.error,
     allQuestionsResult.error,
@@ -97,7 +91,6 @@ export default async function AdminPage() {
   }
 
   const profiles = profilesResult.data ?? [];
-  const attempts = attemptsResult.data ?? [];
   const applications = applicationsResult.data ?? [];
   const pendingQuestions = questionsResult.data ?? [];
   const allQuestions = allQuestionsResult.data ?? [];
@@ -110,40 +103,8 @@ export default async function AdminPage() {
     questionClusters.set(question.contributor_id ?? 'unassigned', cluster);
   });
 
-  const attemptsByUser = new Map<string, typeof attempts>();
-  attempts.forEach((attempt) => {
-    const userAttempts = attemptsByUser.get(attempt.user_id) ?? [];
-    userAttempts.push(attempt);
-    attemptsByUser.set(attempt.user_id, userAttempts);
-  });
-
-  const userRows = profiles.map((item) => {
-    const userAttempts = attemptsByUser.get(item.id) ?? [];
-    const categoryCounts = new Map<string, number>();
-    userAttempts.forEach((attempt) => {
-      const category = Array.isArray(attempt.categories)
-        ? attempt.categories[0]
-        : attempt.categories;
-      if (category?.code) {
-        categoryCounts.set(category.code, (categoryCounts.get(category.code) ?? 0) + 1);
-      }
-    });
-    const topCategory = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-
-    return {
-      ...item,
-      attempts: userAttempts.length,
-      averageScore: userAttempts.length
-        ? userAttempts.reduce((sum, attempt) => sum + Number(attempt.score), 0) /
-          userAttempts.length
-        : 0,
-      topCategory: topCategory ?? '-',
-      latestActivity: userAttempts[0]?.created_at ?? null,
-    };
-  });
-
   const totalUsers = profilesCountResult.count ?? profiles.length;
-  const totalAttempts = attemptsCountResult.count ?? attempts.length;
+  const totalAttempts = attemptsCountResult.count ?? 0;
 
   const applicationBuckets = bucketByWeek(
     applications.map((item) => item.applied_at),
@@ -244,25 +205,20 @@ export default async function AdminPage() {
           </div>
         </section>
 
-        <section id="users" className="scroll-mt-24 rounded-xl bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-bold text-slate-900">Monitoring user</h2>
-          <p className="mt-1 text-sm text-slate-500">Aktivitas terbaru ditampilkan lebih dahulu.</p>
-          <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead><tr className="border-b text-slate-500"><th className="p-3">User</th><th className="p-3">Daftar</th><th className="p-3">Attempt</th><th className="p-3">Rata-rata</th><th className="p-3">Kategori favorit</th><th className="p-3">Aktivitas terakhir</th></tr></thead>
-              <tbody>
-                {userRows.map((item) => (
-                  <tr key={item.id} className="border-b last:border-0">
-                    <td className="p-3"><strong>{item.nama}</strong><br /><span className="text-slate-500">{item.email}</span></td>
-                    <td className="p-3">{new Date(item.created_at).toLocaleDateString('id-ID')}</td>
-                    <td className="p-3">{item.attempts}</td>
-                    <td className="p-3">{item.averageScore.toFixed(2)}</td>
-                    <td className="p-3">{item.topCategory}</td>
-                    <td className="p-3">{item.latestActivity ? new Date(item.latestActivity).toLocaleString('id-ID') : '-'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <section className="rounded-xl bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">Monitoring user</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                {totalUsers} user terdaftar · kelola lewat halaman khusus.
+              </p>
+            </div>
+            <Link
+              href="/admin/users"
+              className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+            >
+              Buka monitoring user →
+            </Link>
           </div>
         </section>
 

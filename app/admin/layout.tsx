@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase/server';
 
 const NAV_ITEMS = [
   { href: '/admin#overview', label: 'Overview' },
-  { href: '/admin#users', label: 'Users' },
+  { href: '/admin/users', label: 'Users' },
   { href: '/admin#review', label: 'Review Soal' },
   { href: '/admin#kontributor', label: 'Kontributor' },
 ] as const;
