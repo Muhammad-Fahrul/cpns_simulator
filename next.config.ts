@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  images: {
+    // Question images are served from the Supabase Storage bucket
+    // `question-images` (<project-ref>.supabase.co/storage/v1/...).
+    remotePatterns: [{ protocol: 'https', hostname: '**.supabase.co' }],
+  },
 };
 
 export default nextConfig;

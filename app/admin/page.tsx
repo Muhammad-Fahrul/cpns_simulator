@@ -3,12 +3,11 @@ import { redirect } from 'next/navigation';
 
 import {
   approveContributorApplication,
-  approveQuestion,
   rejectContributorApplication,
-  rejectQuestion,
 } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
 import { bucketByWeek } from '@/lib/week-utils';
+import { QuestionReviewCard } from '@/components/admin/QuestionReviewCard';
 import { StatCard } from '@/components/admin/StatCard';
 import {
   StatIconAttempts,
@@ -251,107 +250,15 @@ export default async function AdminPage() {
           <div className="rounded-xl bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold text-slate-900">Soal pending review</h2>
             <div className="mt-5 space-y-4">
-              {pendingQuestions.map((question) => {
-                const category = Array.isArray(question.categories) ? question.categories[0] : question.categories;
-                const options = Array.isArray(question.question_options)
-                  ? [...question.question_options].sort((a, b) => a.urutan - b.urutan)
-                  : [];
-                const isTkp = category?.code === 'TKP';
-                return (
-                  <div key={question.id} className="rounded-lg border p-4">
-                    <p className="text-xs font-semibold uppercase text-blue-600">{category?.code ?? 'Kategori'}</p>
-                    <p className="mt-1 font-medium">{question.pertanyaan}</p>
-                    {question.subcategory && (
-                      <p className="mt-1 text-xs text-slate-500">Subkategori: {question.subcategory}</p>
-                    )}
-                    <p className="mt-2 text-xs text-slate-500">
-                      Contributor:{' '}
-                      {question.contributor_id ? (
-                        <Link
-                          href={`/admin/review/${question.contributor_id}`}
-                          className="font-semibold text-blue-700 hover:underline"
-                        >
-                          {profileById.get(question.contributor_id)?.nama ?? 'Contributor'}
-                        </Link>
-                      ) : (
-                        '-'
-                      )}
-                    </p>
-                    {question.konteks && (
-                      <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
-                        <strong>Konteks:</strong> {question.konteks}
-                      </div>
-                    )}
-                    {question.image_url && (
-                      <img
-                        src={question.image_url}
-                        alt={question.image_alt_text ?? 'Gambar soal'}
-                        className="mt-4 max-h-56 w-full rounded-lg border object-contain"
-                      />
-                    )}
-                    {question.question_images?.length > 0 && (
-                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                        {question.question_images
-                          .sort((a, b) => a.urutan - b.urutan)
-                          .map((image) => (
-                            <figure key={image.id}>
-                              <img
-                                src={image.image_url}
-                                alt={image.label ?? 'Gambar soal'}
-                                className="max-h-48 w-full rounded-lg border object-contain"
-                              />
-                              {image.label && <figcaption className="mt-1 text-xs text-slate-500">{image.label}</figcaption>}
-                            </figure>
-                          ))}
-                      </div>
-                    )}
-                    <div className="mt-4 space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        {isTkp ? 'Respons dan skor TKP' : 'Pilihan jawaban · kunci ditandai'}
-                      </p>
-                      {options.map((option) => {
-                        const scoreClass = {
-                          1: 'border-red-200 bg-red-50 text-red-800',
-                          2: 'border-orange-200 bg-orange-50 text-orange-800',
-                          3: 'border-yellow-200 bg-yellow-50 text-yellow-800',
-                          4: 'border-lime-200 bg-lime-50 text-lime-800',
-                          5: 'border-green-200 bg-green-100 text-green-900',
-                        }[option.skor as 1 | 2 | 3 | 4 | 5] ?? 'border-slate-200 bg-slate-50 text-slate-700';
-                        return (
-                          <div
-                            key={option.id}
-                            className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-sm ${
-                              option.is_kunci_jawaban ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500' : scoreClass
-                            }`}
-                          >
-                            <div>
-                              <span className="font-semibold">{option.label}. </span>
-                              <span>{option.teks}</span>
-                              {isTkp && option.indikator_kualitas && (
-                                <span className="ml-2 text-xs opacity-80">({option.indikator_kualitas})</span>
-                              )}
-                            </div>
-                            {isTkp && option.skor != null && (
-                              <span className="shrink-0 rounded-full bg-white/70 px-2 py-1 text-xs font-bold">
-                                Skor {option.skor}
-                              </span>
-                            )}
-                            {!isTkp && option.is_kunci_jawaban && (
-                              <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-1 text-xs font-bold text-white">
-                                Kunci jawaban
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <form action={approveQuestion}><input type="hidden" name="questionId" value={question.id} /><button className="rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white" type="submit">Approve</button></form>
-                      <form action={rejectQuestion} className="flex flex-1 gap-2"><input type="hidden" name="questionId" value={question.id} /><input required name="rejectionReason" placeholder="Alasan reject" className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" /><button className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white" type="submit">Reject</button></form>
-                    </div>
-                  </div>
-                );
-              })}
+              {pendingQuestions.map((question) => (
+                <QuestionReviewCard
+                  key={question.id}
+                  question={question}
+                  contributorName={
+                    profileById.get(question.contributor_id ?? '')?.nama ?? 'Contributor'
+                  }
+                />
+              ))}
               {!pendingQuestions.length && <p className="text-sm text-slate-500">Tidak ada antrian.</p>}
             </div>
           </div>

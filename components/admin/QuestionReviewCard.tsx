@@ -1,0 +1,211 @@
+import Image from 'next/image';
+import Link from 'next/link';
+
+import { approveQuestion, rejectQuestion } from '@/app/actions';
+import { kunciClass, scoreClassDefault, tkpScoreClass } from '@/lib/tkp-colors';
+
+export type ReviewQuestionOption = {
+  id: string;
+  label: string | null;
+  teks: string | null;
+  is_kunci_jawaban: boolean | null;
+  indikator_kualitas: string | null;
+  skor: number | null;
+  urutan: number | null;
+};
+
+export type ReviewQuestionImage = {
+  id: string;
+  image_url: string | null;
+  label: string | null;
+  urutan: number | null;
+};
+
+export type ReviewQuestionCategory = {
+  code: string | null;
+  name?: string | null;
+};
+
+// Shape returned by the pending-review question query shared by the admin
+// dashboard and the per-contributor review page. `categories` may come back
+// as an object or a one-item array depending on the relation.
+export type QuestionForReview = {
+  id: string;
+  pertanyaan: string | null;
+  subcategory: string | null;
+  konteks: string | null;
+  pembahasan: string | null;
+  image_url: string | null;
+  image_alt_text: string | null;
+  contributor_id: string | null;
+  categories: ReviewQuestionCategory | ReviewQuestionCategory[] | null;
+  question_options: ReviewQuestionOption[] | null;
+  question_images: ReviewQuestionImage[] | null;
+};
+
+type QuestionReviewCardProps = {
+  question: QuestionForReview;
+  contributorName: string;
+};
+
+function QuestionFigure({
+  src,
+  alt,
+  caption,
+}: {
+  src: string;
+  alt: string;
+  caption?: string | null;
+}) {
+  return (
+    <figure className="overflow-hidden rounded-lg border border-slate-200">
+      <div className="relative aspect-video w-full bg-slate-100">
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes="(min-width: 1024px) 33vw, 100vw"
+          loading="lazy"
+          className="object-contain"
+        />
+      </div>
+      {caption ? (
+        <figcaption className="border-t border-slate-100 px-3 py-2 text-xs text-slate-500">
+          {caption}
+        </figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
+export function QuestionReviewCard({ question, contributorName }: QuestionReviewCardProps) {
+  const category = Array.isArray(question.categories)
+    ? question.categories[0]
+    : question.categories;
+  const options = Array.isArray(question.question_options)
+    ? [...question.question_options].sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0))
+    : [];
+  const extraImages = Array.isArray(question.question_images)
+    ? [...question.question_images].sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0))
+    : [];
+  const isTkp = category?.code === 'TKP';
+
+  return (
+    <article className="rounded-lg border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase text-blue-600">
+            {category?.code ?? 'Kategori'} · {question.subcategory ?? 'Umum'}
+          </p>
+          <h3 className="mt-1 text-lg font-bold text-slate-900">{question.pertanyaan}</h3>
+        </div>
+        <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+          Pending review
+        </span>
+      </div>
+      <p className="mt-2 text-xs text-slate-500">
+        Contributor:{' '}
+        {question.contributor_id ? (
+          <Link
+            href={`/admin/review/${question.contributor_id}`}
+            className="font-semibold text-blue-700 hover:underline"
+          >
+            {contributorName}
+          </Link>
+        ) : (
+          '-'
+        )}
+      </p>
+      {question.konteks && (
+        <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+          <strong>Konteks:</strong> {question.konteks}
+        </div>
+      )}
+      {question.image_url && (
+        <div className="mt-4">
+          <QuestionFigure
+            src={question.image_url}
+            alt={question.image_alt_text ?? 'Gambar soal'}
+          />
+        </div>
+      )}
+      {extraImages.length > 0 && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {extraImages.map(
+            (image) =>
+              image.image_url && (
+                <QuestionFigure
+                  key={image.id}
+                  src={image.image_url}
+                  alt={image.label ?? 'Gambar soal'}
+                  caption={image.label}
+                />
+              ),
+          )}
+        </div>
+      )}
+      <div className="mt-4 space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          {isTkp ? 'Respons dan skor TKP' : 'Pilihan jawaban · kunci ditandai'}
+        </p>
+        {options.map((option) => (
+          <div
+            key={option.id}
+            className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-sm ${
+              option.is_kunci_jawaban
+                ? kunciClass
+                : isTkp
+                  ? tkpScoreClass(option.skor)
+                  : scoreClassDefault
+            }`}
+          >
+            <span>
+              <strong>{option.label}. </strong>
+              {option.teks}
+              {isTkp && option.indikator_kualitas && (
+                <span className="ml-2 text-xs opacity-80">({option.indikator_kualitas})</span>
+              )}
+            </span>
+            {isTkp && option.skor != null ? (
+              <strong className="shrink-0 rounded-full bg-white/70 px-2 py-1 text-xs">
+                Skor {option.skor}
+              </strong>
+            ) : option.is_kunci_jawaban ? (
+              <strong className="shrink-0 rounded-full bg-emerald-600 px-2 py-1 text-xs text-white">
+                Kunci jawaban
+              </strong>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      {question.pembahasan && (
+        <p className="mt-4 border-t border-slate-100 pt-4 text-sm text-slate-600">
+          <strong>Pembahasan:</strong> {question.pembahasan}
+        </p>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+        <form action={approveQuestion}>
+          <input type="hidden" name="questionId" value={question.id} />
+          <button
+            className="rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white"
+            type="submit"
+          >
+            Approve
+          </button>
+        </form>
+        <form action={rejectQuestion} className="flex flex-1 gap-2">
+          <input type="hidden" name="questionId" value={question.id} />
+          <input
+            required
+            name="rejectionReason"
+            placeholder="Alasan reject"
+            className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm"
+          />
+          <button className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white" type="submit">
+            Reject
+          </button>
+        </form>
+      </div>
+    </article>
+  );
+}
