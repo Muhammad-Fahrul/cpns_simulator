@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'success';
 type ButtonSize = 'sm' | 'md';
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -8,6 +8,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary: 'bg-white text-slate-900 ring-1 ring-inset ring-slate-300 hover:bg-slate-50',
   danger: 'bg-red-600 text-white hover:bg-red-500',
   ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+  success: 'bg-emerald-600 text-white hover:bg-emerald-700',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

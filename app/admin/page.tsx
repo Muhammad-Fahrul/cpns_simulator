@@ -5,6 +5,7 @@ import {
   approveContributorApplication,
   rejectContributorApplication,
 } from '@/app/actions';
+import { ApproveForm, RejectForm } from '@/components/admin/ApproveRejectButtons';
 import { createClient } from '@/lib/supabase/server';
 import { bucketByWeek } from '@/lib/week-utils';
 import { QuestionReviewCard } from '@/components/admin/QuestionReviewCard';
@@ -231,15 +232,16 @@ export default async function AdminPage() {
                   <p className="text-sm text-slate-600">{application.kategori_diminati.join(', ')} · {application.sumber_tahu_app}</p>
                   <p className="mt-2 text-sm text-slate-700">{application.alasan}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <form action={approveContributorApplication}>
-                      <input type="hidden" name="applicationId" value={application.id} />
-                      <button className="rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white" type="submit">Approve</button>
-                    </form>
-                    <form action={rejectContributorApplication} className="flex flex-1 gap-2">
-                      <input type="hidden" name="applicationId" value={application.id} />
-                      <input required name="rejectionReason" placeholder="Alasan reject" className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" />
-                      <button className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white" type="submit">Reject</button>
-                    </form>
+                    <ApproveForm
+                      action={approveContributorApplication}
+                      entityField="applicationId"
+                      entityValue={application.id}
+                    />
+                    <RejectForm
+                      action={rejectContributorApplication}
+                      entityField="applicationId"
+                      entityValue={application.id}
+                    />
                   </div>
                 </div>
               ))}
