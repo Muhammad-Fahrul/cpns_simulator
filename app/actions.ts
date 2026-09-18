@@ -542,6 +542,7 @@ export async function approveContributorApplication(
   );
 
   revalidatePath('/admin');
+  revalidatePath('/admin/review', 'page');
   return actionOk();
 }
 
@@ -594,6 +595,7 @@ export async function rejectContributorApplication(
   );
 
   revalidatePath('/admin');
+  revalidatePath('/admin/review', 'page');
   return actionOk();
 }
 
@@ -635,6 +637,8 @@ export async function approveQuestion(formData: FormData): Promise<AdminActionRe
   }
 
   revalidatePath('/admin');
+  revalidatePath('/admin/review', 'page');
+  revalidatePath('/admin/kontributor', 'page');
   if (question.contributor_id) {
     revalidatePath(`/admin/review/${question.contributor_id}`, 'page');
   }
@@ -690,6 +694,8 @@ export async function rejectQuestion(formData: FormData): Promise<AdminActionRes
   }
 
   revalidatePath('/admin');
+  revalidatePath('/admin/review', 'page');
+  revalidatePath('/admin/kontributor', 'page');
   if (question.contributor_id) {
     revalidatePath(`/admin/review/${question.contributor_id}`, 'page');
   }
