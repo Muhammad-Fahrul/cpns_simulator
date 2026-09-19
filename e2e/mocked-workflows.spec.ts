@@ -14,8 +14,14 @@ const mockedPages = {
   question: `
     <main><h1>Submit soal baru</h1>
     <form><textarea name="question" required></textarea>
-    <button type="submit">Kirim untuk review</button></form>
-    <p data-submitted hidden>Soal berhasil dikirim</p>
+    <button type="submit">Simpan sebagai draft</button></form>
+    <p data-submitted hidden>Soal berhasil disimpan sebagai draft</p>
+    <script>document.querySelector('form').onsubmit = e => { e.preventDefault(); document.querySelector('[data-submitted]').hidden = false; }</script></main>`,
+  questionList: `
+    <main><h1>Soal saya</h1>
+    <form><label><input type="checkbox" name="questionIds" value="mock-id">Soal mock</label>
+    <button type="submit">Ajukan untuk review</button></form>
+    <p data-submitted hidden>Soal berhasil diajukan</p>
     <script>document.querySelector('form').onsubmit = e => { e.preventDefault(); document.querySelector('[data-submitted]').hidden = false; }</script></main>`,
   admin: `<main><h1>Review questions</h1><button data-approve>Approve</button>
     <p data-approved hidden>Soal disetujui</p>
@@ -31,7 +37,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test('login → quiz → submit → result with mocked Supabase/OAuth', async ({ page }) => {
+test('login -> quiz -> submit -> result with mocked Supabase/OAuth', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByRole('button', { name: 'Login with Google' })).toBeVisible();
 
@@ -50,12 +56,15 @@ test('login → quiz → submit → result with mocked Supabase/OAuth', async ({
   await expect(page.getByText('100')).toBeVisible();
 });
 
-test('contributor apply → submit question → approval with mocked backend', async ({ page }) => {
+test('contributor apply -> save draft -> submit for review -> approval with mocked backend', async ({ page }) => {
   await page.route('**/contributor/apply', async (route) =>
     route.fulfill({ status: 200, contentType: 'text/html', body: mockedPages.apply }),
   );
   await page.route('**/contributor/questions/new', async (route) =>
     route.fulfill({ status: 200, contentType: 'text/html', body: mockedPages.question }),
+  );
+  await page.route('**/contributor/questions', async (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: mockedPages.questionList }),
   );
   await page.route('**/admin', async (route) =>
     route.fulfill({ status: 200, contentType: 'text/html', body: mockedPages.admin }),
@@ -67,8 +76,12 @@ test('contributor apply → submit question → approval with mocked backend', a
   await expect(page.getByText('Pengajuan berhasil dikirim')).toBeVisible();
   await page.goto('/contributor/questions/new');
   await page.getByRole('textbox').fill('Pertanyaan mock');
-  await page.getByRole('button', { name: 'Kirim untuk review' }).click();
-  await expect(page.getByText('Soal berhasil dikirim')).toBeVisible();
+  await page.getByRole('button', { name: 'Simpan sebagai draft' }).click();
+  await expect(page.getByText('Soal berhasil disimpan sebagai draft')).toBeVisible();
+  await page.goto('/contributor/questions');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Ajukan untuk review' }).click();
+  await expect(page.getByText('Soal berhasil diajukan')).toBeVisible();
   await page.goto('/admin');
   await page.getByRole('button', { name: 'Approve' }).click();
   await expect(page.getByText('Soal disetujui')).toBeVisible();

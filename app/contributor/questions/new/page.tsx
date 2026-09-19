@@ -51,6 +51,9 @@ export default async function NewContributorQuestionPage({
             <h1 className="mt-2 text-3xl font-bold text-slate-900">Submit soal baru</h1>
           </div>
           <div className="flex gap-2">
+            <Link href="/contributor/questions" className="rounded-lg border px-4 py-2 text-sm">
+              Daftar soal
+            </Link>
             <Link href="/contributor/access" className="rounded-lg border px-4 py-2 text-sm">
               Kelola akses
             </Link>
@@ -59,7 +62,7 @@ export default async function NewContributorQuestionPage({
         </div>
         {submitted === '1' && (
           <p className="mt-6 rounded-lg bg-emerald-50 p-4 text-emerald-800">
-            Soal berhasil dikirim dan menunggu review superuser.
+            Soal berhasil disimpan sebagai draft. <Link href="/contributor/questions" className="font-semibold underline">Pilih soal untuk diajukan</Link> ke review superuser.
           </p>
         )}
         <ContributorQuestionForm categories={categories} />
