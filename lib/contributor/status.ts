@@ -14,6 +14,10 @@ export function canTransitionQuestionStatus(
   return transitions[from].includes(to);
 }
 
+export function canSubmitQuestionForReview(status: QuestionStatus): boolean {
+  return status === 'draft' || status === 'rejected';
+}
+
 export function transitionQuestionStatus(
   from: QuestionStatus,
   to: QuestionStatus,

@@ -881,8 +881,8 @@ export async function submitContributorQuestion(formData: FormData) {
     pembahasan: values.pembahasan || null,
     konteks_kompetensi: 'konteksKompetensi' in values ? values.konteksKompetensi || null : null,
     contributor_id: user.id,
-    status: 'pending_review',
-    submitted_at: new Date().toISOString(),
+    status: 'draft',
+    submitted_at: null,
   }).select('id').single();
 
   if (error || !createdQuestion) {
@@ -950,5 +950,81 @@ export async function submitContributorQuestion(formData: FormData) {
     }
   }
 
-  redirect('/contributor/questions/new?submitted=1');
+  redirect('/contributor/questions?saved=1');
+}
+
+export async function submitQuestionsForReview(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  assertRateLimit(user.id, 'question-submit-review');
+
+  const rawIds = formData
+    .getAll('questionIds')
+    .map((value) => String(value ?? '').trim())
+    .filter(Boolean);
+  const questionIds = [...new Set(rawIds)];
+
+  if (!questionIds.length) {
+    throw new Error('Pilih minimal satu soal untuk diajukan.');
+  }
+
+  if (questionIds.length > 100) {
+    throw new Error('Maksimal 100 soal per pengajuan.');
+  }
+
+  if (questionIds.some((id) => id.length > 128)) {
+    throw new Error('ID soal tidak valid.');
+  }
+
+  const { data: approvedApplication } = await supabase
+    .from('contributor_applications')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('status', 'approved')
+    .maybeSingle();
+
+  if (!approvedApplication) {
+    redirect('/contributor/apply');
+  }
+
+  const { data: owned, error: ownedError } = await supabase
+    .from('questions')
+    .select('id, status')
+    .eq('contributor_id', user.id)
+    .in('id', questionIds);
+
+  if (ownedError) {
+    throw new Error(`Gagal memuat soal: ${ownedError.message}`);
+  }
+
+  if (!owned || owned.length !== questionIds.length) {
+    throw new Error('Beberapa soal tidak ditemukan atau bukan milik Anda.');
+  }
+
+  const submittable = owned.filter((item) => item.status === 'draft' || item.status === 'rejected');
+  if (submittable.length !== questionIds.length) {
+    throw new Error('Hanya soal draft atau rejected yang dapat diajukan untuk review.');
+  }
+
+  const { error } = await supabase
+    .from('questions')
+    .update({ status: 'pending_review', submitted_at: new Date().toISOString(), rejection_reason: null, reviewed_at: null, reviewed_by: null })
+    .eq('contributor_id', user.id)
+    .in('id', questionIds)
+    .in('status', ['draft', 'rejected']);
+
+  if (error) {
+    throw new Error(`Gagal mengajukan soal: ${error.message}`);
+  }
+
+  revalidatePath('/contributor/questions');
+  revalidatePath('/contributor/questions/new');
+  redirect('/contributor/questions?submitted=1');
 }

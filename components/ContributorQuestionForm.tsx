@@ -171,8 +171,12 @@ export default function ContributorQuestionForm({ categories }: Props) {
         <textarea name="pembahasan" rows={4} className="mt-1 w-full rounded-lg border p-3" />
       </label>
       {errorMessage && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{errorMessage}</p>}
+      <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
+        Soal disimpan sebagai <strong>draft</strong> dulu. Setelah itu pilih soal di daftar soal untuk
+        diajukan ke review superuser.
+      </p>
       <button type="submit" className="w-full rounded-lg bg-blue-600 px-5 py-3 font-medium text-white">
-        Kirim untuk review
+        Simpan sebagai draft
       </button>
     </form>
   );
