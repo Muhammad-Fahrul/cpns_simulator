@@ -2,15 +2,17 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { logout } from '@/app/actions';
-import { Button, buttonClasses } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
+
+export type AdminIconName = 'overview' | 'users' | 'review' | 'contributor';
 
 export type AdminNavItem = {
   href: string;
   label: string;
-  icon: ReactNode;
+  icon: AdminIconName;
 };
 
 function NavOverviewIcon() {
@@ -54,15 +56,6 @@ function NavContributorIcon() {
   );
 }
 
-function HomeIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      <polyline points="9 22 9 12 15 12 15 22" />
-    </svg>
-  );
-}
-
 function GraduationCapIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -101,21 +94,38 @@ function ExpandIcon() {
   );
 }
 
-export const adminNavIcons = {
-  overview: <NavOverviewIcon />,
-  users: <NavUsersIcon />,
-  review: <NavReviewIcon />,
-  contributor: <NavContributorIcon />,
+export const NAV_ICONS: Record<AdminIconName, () => ReactNode> = {
+  overview: NavOverviewIcon,
+  users: NavUsersIcon,
+  review: NavReviewIcon,
+  contributor: NavContributorIcon,
 };
+
+function NavItemIcon({ name, className }: { name: AdminIconName; className?: string }) {
+  const Icon = NAV_ICONS[name];
+  return (
+    <span aria-hidden className={`shrink-0 ${className ?? ''}`}>
+      <Icon />
+    </span>
+  );
+}
 
 export function AdminShell({
   navItems,
+  userName,
   children,
 }: {
   navItems: AdminNavItem[];
+  userName: string | null;
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [profilePos, setProfilePos] = useState<{
+    left: number;
+    bottom: number;
+    path: string;
+  } | null>(null);
+  const avatarRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const toggle = () => setCollapsed((value) => !value);
   // Exact match, or nested route under a non-root item
@@ -126,6 +136,34 @@ export function AdminShell({
   const activeItem =
     navItems.find((item) => pathname === item.href) ??
     navItems.find((item) => item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
+  const initial = userName?.trim()?.[0]?.toUpperCase() ?? '?';
+
+  const openProfile = () => {
+    const rect = avatarRef.current?.getBoundingClientRect();
+    if (rect) {
+      setProfilePos({
+        left: rect.right + 8,
+        bottom: window.innerHeight - rect.bottom,
+        path: pathname,
+      });
+    }
+  };
+  const closeProfile = () => setProfilePos(null);
+  // Panel hanya tampil selama route tidak berubah sejak dibuka.
+  const showProfile = profilePos !== null && profilePos.path === pathname;
+
+  useEffect(() => {
+    if (!showProfile) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closeProfile();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showProfile]);
 
   return (
     <div className="min-h-screen bg-canvas lg:flex">
@@ -137,7 +175,7 @@ export function AdminShell({
       >
         <div className="sticky top-0 flex h-screen flex-col gap-6 overflow-hidden bg-surface-dark p-4 text-white">
           <div
-            className={`flex items-center gap-2 ${collapsed ? 'justify-center' : 'justify-between'}`}
+            className={`flex items-center gap-2 px-2 ${collapsed ? 'justify-center' : 'justify-between'}`}
           >
             {!collapsed && (
               <span
@@ -171,63 +209,104 @@ export function AdminShell({
                   aria-label={item.label}
                   title={collapsed ? item.label : undefined}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`relative flex items-center gap-3 rounded-xl px-2 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     collapsed ? 'justify-center px-0' : ''
                   } ${isActive ? 'text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'} ${
                     collapsed && isActive
-                      ? 'after:absolute after:bottom-1 after:left-1/2 after:h-0.5 after:w-6 after:-translate-x-1/2 after:rounded-full after:bg-accent'
+                      ? 'after:absolute after:bottom-1 after:left-1/2 after:h-0.5 after:w-8 after:-translate-x-1/2 after:rounded-full after:bg-accent'
                       : ''
                   }`}
                 >
-                  <span aria-hidden className="shrink-0">
-                    {item.icon}
-                  </span>
+                  <NavItemIcon name={item.icon} />
                   {!collapsed && (
-                    <span
-                      className={`whitespace-nowrap ${
-                        isActive ? 'underline decoration-accent decoration-2 underline-offset-4' : ''
-                      }`}
-                    >
+                    <span className="relative whitespace-nowrap">
                       {item.label}
+                      {isActive && (
+                        <span
+                          aria-hidden
+                          className="absolute -bottom-0.5 left-0 h-0.5 w-8 rounded-full bg-accent"
+                        />
+                      )}
                     </span>
                   )}
                 </Link>
               );
             })}
           </nav>
-          <div className="mt-auto flex flex-col gap-2">
-            <Link
-              href="/"
-              aria-label="Beranda"
-              title={collapsed ? 'Beranda' : undefined}
-              className={
-                collapsed
-                  ? 'flex w-full items-center justify-center gap-2 rounded-full bg-white px-0 py-2 text-sm font-medium text-slate-900 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-                  : 'flex w-full items-center justify-start gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-900 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-              }
-            >
-              <span aria-hidden>
-                <HomeIcon />
-              </span>
-              {!collapsed && <span>Beranda</span>}
-            </Link>
-            <form action={logout}>
-              <button
-                type="submit"
-                aria-label="Logout"
-                title={collapsed ? 'Logout' : undefined}
-                className={
-                  collapsed
-                    ? 'flex w-full items-center justify-center gap-2 rounded-full bg-white px-0 py-2 text-sm font-medium text-slate-900 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-                    : 'flex w-full items-center justify-start gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-900 ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-                }
-              >
-                <span aria-hidden>
-                  <LogoutIcon />
+          <div className="mt-auto">
+            {!collapsed ? (
+              <div className="flex items-center gap-2 px-2">
+                <span
+                  aria-hidden
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white"
+                >
+                  {initial}
                 </span>
-                {!collapsed && <span>Logout</span>}
-              </button>
-            </form>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-white">
+                    {userName ?? 'Superuser'}
+                  </span>
+                  <span className="block text-xs text-slate-400">Superuser</span>
+                </span>
+                <form action={logout}>
+                  <button
+                    type="submit"
+                    aria-label="Logout"
+                    title="Logout"
+                    className="inline-flex shrink-0 items-center justify-center rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <LogoutIcon />
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="relative flex justify-center">
+                <button
+                  ref={avatarRef}
+                  type="button"
+                  onClick={() => (showProfile ? closeProfile() : openProfile())}
+                  aria-expanded={showProfile}
+                  aria-haspopup="menu"
+                  aria-label="Menu profil superuser"
+                  title={userName ?? 'Superuser'}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <span aria-hidden>{initial}</span>
+                </button>
+                {showProfile && profilePos && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Tutup menu profil"
+                      onClick={closeProfile}
+                      className="fixed inset-0 z-40 cursor-default bg-transparent"
+                    />
+                    <div
+                      role="menu"
+                      aria-label="Profil superuser"
+                      className="fixed z-50 w-52 rounded-xl border border-slate-700 bg-slate-800 p-3 text-white shadow-xl"
+                      style={{ left: profilePos.left, bottom: profilePos.bottom }}
+                    >
+                      <p className="truncate text-sm font-semibold">
+                        {userName ?? 'Superuser'}
+                      </p>
+                      <p className="text-xs text-slate-400">Superuser</p>
+                      <form action={logout} className="mt-2">
+                        <button
+                          type="submit"
+                          className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          <span aria-hidden>
+                            <LogoutIcon />
+                          </span>
+                          <span>Logout</span>
+                        </button>
+                      </form>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </aside>
@@ -251,24 +330,21 @@ export function AdminShell({
                       isActive ? 'text-ink' : 'text-slate-600'
                     }`}
                   >
-                    <span aria-hidden className="[&>svg]:h-4 [&>svg]:w-4">
-                      {item.icon}
-                    </span>
-                    <span
-                      className={
-                        isActive ? 'underline decoration-accent decoration-2 underline-offset-4' : ''
-                      }
-                    >
+                    <NavItemIcon name={item.icon} className="[&>svg]:h-4 [&>svg]:w-4" />
+                    <span className="relative whitespace-nowrap">
                       {item.label}
+                      {isActive && (
+                        <span
+                          aria-hidden
+                          className="absolute -bottom-0.5 left-0 h-0.5 w-8 rounded-full bg-accent"
+                        />
+                      )}
                     </span>
                   </Link>
                 );
               })}
             </nav>
             <div className="ml-auto flex shrink-0 items-center gap-2 lg:hidden">
-              <Link href="/" className={buttonClasses('ghost', 'sm')}>
-                Beranda
-              </Link>
               <form action={logout}>
                 <Button type="submit" variant="secondary" size="sm">
                   Logout

@@ -1,14 +1,14 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { AdminShell, adminNavIcons } from '@/components/admin/AdminShell';
+import { AdminShell } from '@/components/admin/AdminShell';
 import { createClient } from '@/lib/supabase/server';
 
 const NAV_ITEMS = [
-  { href: '/admin', label: 'Overview', icon: adminNavIcons.overview },
-  { href: '/admin/users', label: 'Users', icon: adminNavIcons.users },
-  { href: '/admin/review', label: 'Review Soal', icon: adminNavIcons.review },
-  { href: '/admin/kontributor', label: 'Kontributor', icon: adminNavIcons.contributor },
+  { href: '/admin', label: 'Overview', icon: 'overview' },
+  { href: '/admin/users', label: 'Users', icon: 'users' },
+  { href: '/admin/review', label: 'Review Soal', icon: 'review' },
+  { href: '/admin/kontributor', label: 'Kontributor', icon: 'contributor' },
 ] as const;
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('role')
+    .select('role, nama')
     .eq('id', user.id)
     .single();
 
@@ -31,5 +31,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     redirect('/');
   }
 
-  return <AdminShell navItems={[...NAV_ITEMS]}>{children}</AdminShell>;
+  return (
+    <AdminShell navItems={[...NAV_ITEMS]} userName={profile.nama ?? null}>
+      {children}
+    </AdminShell>
+  );
 }
