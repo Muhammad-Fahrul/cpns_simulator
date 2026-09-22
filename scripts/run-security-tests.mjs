@@ -3,20 +3,17 @@
  * Runner asersi SQL keamanan (issue #53).
  *
  * Menjalankan supabase/security-tests/*.sql berurutan terhadap database
- * STAGING via Supabase CLI, dengan token __...__ diganti dari
+ * STAGING via `psql`, dengan token __...__ diganti dari
  * e2e/security-seed.json. Tiap file yang gagal (RAISE EXCEPTION di DB
- * atau CLI exit non-nol) menggagalkan keseluruhan (exit 1).
+ * atau psql exit non-nol) menggagalkan keseluruhan (exit 1).
+ *
+ * Dipakai psql (bukan `supabase db query`) karena psql adalah klien
+ * referensi Postgres: menangani multi-statement + blok DO dengan benar
+ * di semua versi CLI. Butuh `postgresql-client` terinstal.
  *
  * Prasyarat:
  *   - node scripts/seed-security-staging.mjs sudah dijalankan
- *   - Akses DB staging via salah satu (prioritas berurutan):
- *       1. env STAGING_DB_URL (dipakai CI; tanpa bergantung state link lokal)
- *       2. env STAGING_PROJECT_REF (via Management API + SUPABASE_ACCESS_TOKEN)
- *       3. project yang ter-link lokal (supabase link)
- *
- * Env opsional:
- *   STAGING_PROJECT_REF — bila diset, query diarahkan via --project-ref
- *     tanpa bergantung state link lokal (dipakai CI).
+ *   - env STAGING_DB_URL (dipakai CI maupun lokal)
  *
  * File SQL tidak diubah di tempat: substitusi dilakukan ke salinan di
  * direktori temp yang dihapus setelah tiap file selesai.
@@ -28,10 +25,6 @@ import { join } from 'node:path';
 
 const TEST_DIR = 'supabase/security-tests';
 const SEED_FILE = 'e2e/security-seed.json';
-
-function sh(cmd, args) {
-  return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-}
 
 function main() {
   let seed;
@@ -59,12 +52,10 @@ function main() {
   }
 
   const dbUrl = process.env.STAGING_DB_URL;
-  const projectRef = process.env.STAGING_PROJECT_REF;
-  const scopeArgs = dbUrl
-    ? ['--db-url', dbUrl]
-    : projectRef
-      ? ['--project-ref', projectRef]
-      : ['--linked'];
+  if (!dbUrl) {
+    console.error('Butuh env STAGING_DB_URL (connection string postgres staging).');
+    process.exit(2);
+  }
 
   const files = readdirSync(TEST_DIR)
     .filter((f) => f.endsWith('.sql'))
@@ -92,22 +83,32 @@ function main() {
 
     const tmpFile = join(workdir, file);
     writeFileSync(tmpFile, sql);
+    // ON_ERROR_STOP: psql berhenti + exit non-nol pada error SQL pertama.
+    // --pset footer=off: output ringkas agar marker PASS mudah dibaca.
+    const psqlEnv = { ...process.env, PGSSLMODE: process.env.PGSSLMODE ?? 'require' };
+    let output;
     try {
-      const output = sh('supabase', ['db', 'query', ...scopeArgs, '-f', tmpFile]);
-      const expected = `${file.replace(/\.sql$/, '')}: PASS`;
-      if (output.includes(expected)) {
-        console.log(`ok: ${file}`);
-      } else {
-        console.error(`FAIL ${file}: marker PASS tidak ditemukan di output CLI.`);
-        console.error(output.slice(-2000));
-        failed += 1;
-      }
+      output = execFileSync(
+        'psql',
+        [dbUrl, '-v', 'ON_ERROR_STOP=1', '-X', '-q', '--pset', 'footer=off', '-f', tmpFile],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: psqlEnv },
+      );
     } catch (error) {
       console.error(`FAIL ${file}:`);
-      console.error((error.stdout ?? '').slice(-2000) || error.message);
+      console.error((error.stderr ?? '').slice(-2000) || error.message);
       failed += 1;
+      continue;
     } finally {
       rmSync(tmpFile, { force: true });
+    }
+
+    const expected = `${file.replace(/\.sql$/, '')}: PASS`;
+    if (output.includes(expected)) {
+      console.log(`ok: ${file}`);
+    } else {
+      console.error(`FAIL ${file}: marker PASS tidak ditemukan di output psql.`);
+      console.error(output.slice(-2000));
+      failed += 1;
     }
   }
 
