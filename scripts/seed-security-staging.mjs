@@ -21,7 +21,12 @@
  * JANGAN jalankan terhadap database production.
  */
 import { writeFileSync } from 'node:fs';
+import WebSocket from 'ws';
 import { createClient } from '@supabase/supabase-js';
+
+// supabase-js butuh WebSocket global; Node 20 belum menyediakannya
+// (baru bawaan di Node 22+), jadi sediakan via paket ws.
+globalThis.WebSocket ??= WebSocket;
 
 const MARK = 'SECURITY-TEST';
 
