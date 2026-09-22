@@ -48,7 +48,13 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: supabase/setup-cli@v1
-      - run: supabase db push --project-ref "$STAGING_PROJECT_REF"
+      - name: Pastikan secret staging terisi
+        run: |
+          for v in STAGING_URL STAGING_ANON_KEY STAGING_SERVICE_KEY STAGING_PROJECT_REF SUPABASE_ACCESS_TOKEN SECURITY_TEST_PASSWORD; do
+            [ -n "${!v}" ] || { echo "Secret $v belum diisi."; exit 1; }
+          done
+      - run: supabase link --project-ref "$STAGING_PROJECT_REF"
+      - run: supabase db push
       - run: node scripts/seed-security-staging.mjs
       - run: npx playwright test e2e/security-api.spec.ts
       - run: node scripts/run-security-tests.mjs
