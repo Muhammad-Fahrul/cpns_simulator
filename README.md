@@ -39,6 +39,23 @@ utama, lalu mewajibkan check **Pull request checks / validate** sebelum merge.
 Dengan begitu PR diblokir ketika salah satu tahap CI gagal. Konfigurasi ini adalah
 pengaturan repository GitHub dan tidak dapat diaktifkan hanya dari file workflow.
 
+### Uji keamanan otomatis
+
+Regresi untuk kerentanan #49 (eskalasi role) dan #50 (eksposur kunci jawaban).
+Menembak project **staging** (`cpns-simulator-prev`), bukan production:
+
+```bash
+npm run seed:security-staging   # seed akun + data uji (idempoten)
+npx playwright test e2e/security-api.spec.ts  # PoC HTTP (tanpa browser)
+npm run test:security           # asersi SQL grant/trigger/RPC
+```
+
+Butuh env staging di `.env.local` (lihat `.env.example`) dan CLI terhubung ke
+project staging. Tanpa env tersebut, spec API otomatis di-skip. Di CI, job
+`security` membutuhkan GitHub secrets: `STAGING_URL`, `STAGING_ANON_KEY`,
+`STAGING_SERVICE_KEY`, `STAGING_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`,
+`SECURITY_TEST_PASSWORD`.
+
 Endpoint `GET /api/health/supabase` digunakan untuk memeriksa koneksi Supabase tanpa
 bergantung pada schema database. Endpoint tersebut memanggil Supabase Auth dan
 mengembalikan status `503` jika environment variable belum dikonfigurasi atau

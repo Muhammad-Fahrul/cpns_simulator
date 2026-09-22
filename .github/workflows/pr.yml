@@ -30,3 +30,25 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
+
+  security:
+    runs-on: ubuntu-latest
+    env:
+      STAGING_URL: ${{ secrets.STAGING_URL }}
+      STAGING_ANON_KEY: ${{ secrets.STAGING_ANON_KEY }}
+      STAGING_SERVICE_KEY: ${{ secrets.STAGING_SERVICE_KEY }}
+      STAGING_PROJECT_REF: ${{ secrets.STAGING_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SECURITY_TEST_PASSWORD: ${{ secrets.SECURITY_TEST_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+      - run: supabase db push --project-ref "$STAGING_PROJECT_REF"
+      - run: node scripts/seed-security-staging.mjs
+      - run: npx playwright test e2e/security-api.spec.ts
+      - run: node scripts/run-security-tests.mjs
