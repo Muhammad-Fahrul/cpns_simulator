@@ -25,7 +25,7 @@ BEGIN
     RAISE EXCEPTION 'REGRESI #50: authenticated masih punya SELECT table-level di question_options';
   END IF;
 
-  SELECT coalesce(array_agg(DISTINCT column_name ORDER BY 1), '{}')
+  SELECT coalesce(array_agg(DISTINCT column_name ORDER BY column_name), '{}')
     INTO option_cols
   FROM information_schema.column_privileges
   WHERE table_schema = 'public'
