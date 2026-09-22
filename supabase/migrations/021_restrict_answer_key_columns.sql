@@ -75,7 +75,7 @@ as $$
       (
         select coalesce(jsonb_agg(row_to_json(o) order by o.urutan), '[]'::jsonb)
         from (
-          select qo.id, qo.is_kunci_jawaban, qo.skor
+          select qo.id, qo.is_kunci_jawaban, qo.skor, qo.urutan
           from public.question_options qo
           where qo.question_id = q.id
           order by qo.urutan
