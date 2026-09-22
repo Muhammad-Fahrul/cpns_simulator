@@ -1,0 +1,179 @@
+/**
+ * Regresi keamanan otomatis (issue #53): PoC HTTP celah #49 dan #50.
+ *
+ * Mode `request` SAJA — tidak memakai browser, jadi tidak butuh library OS
+ * Playwright. Menembak project STAGING (bukan production).
+ *
+ * Prasyarat: node scripts/seed-security-staging.mjs sudah dijalankan
+ * (menghasilkan e2e/security-seed.json), dan env tersedia:
+ *   STAGING_URL, STAGING_ANON_KEY, SECURITY_TEST_PASSWORD
+ *
+ * Lokal tanpa env  -> seluruh file di-skip (test:e2e tetap hijau).
+ * CI tanpa env     -> gagal eksplisit (jangan hijau palsu).
+ */
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+
+const STAGING_URL = process.env.STAGING_URL;
+const STAGING_ANON_KEY = process.env.STAGING_ANON_KEY;
+const TEST_PASSWORD = process.env.SECURITY_TEST_PASSWORD;
+
+test.describe('security API regression (#49, #50)', () => {
+  test.skip(
+    !STAGING_URL || !STAGING_ANON_KEY || !TEST_PASSWORD,
+    'STAGING_URL/STAGING_ANON_KEY/SECURITY_TEST_PASSWORD tidak diset — skip uji keamanan.',
+  );
+
+  if (process.env.CI && (!STAGING_URL || !STAGING_ANON_KEY || !TEST_PASSWORD)) {
+    throw new Error('CI wajib menyediakan secret staging untuk uji keamanan.');
+  }
+
+  let seed: {
+    userId: string;
+    ownerId: string;
+    publicQuestionId: string;
+    privateQuestionId: string;
+    attemptId: string;
+    categoryId: string;
+  };
+  let userJwt = '';
+  let ownerJwt = '';
+
+  test.beforeAll(async ({ request }) => {
+    seed = JSON.parse(readFileSync('e2e/security-seed.json', 'utf8'));
+
+    async function login(email: string): Promise<string> {
+      const response = await request.post(`${STAGING_URL}/auth/v1/token?grant_type=password`, {
+        headers: { apikey: STAGING_ANON_KEY as string, 'Content-Type': 'application/json' },
+        data: { email, password: TEST_PASSWORD },
+      });
+      expect(response.ok()).toBe(true);
+      const body = await response.json();
+      return body.access_token as string;
+    }
+
+    userJwt = await login('security-tester-user@invalid.test');
+    ownerJwt = await login('security-tester-owner@invalid.test');
+  });
+
+  function authed(jwt: string) {
+    return {
+      apikey: STAGING_ANON_KEY as string,
+      Authorization: `Bearer ${jwt}`,
+    };
+  }
+
+  test('#49: PATCH role sebagai user biasa ditolak dan role tidak berubah', async ({
+    request,
+  }) => {
+    const patched = await request.patch(
+      `${STAGING_URL}/rest/v1/profiles?id=eq.${seed.userId}`,
+      { headers: authed(userJwt), data: { role: 'superuser' } },
+    );
+    expect(patched.ok()).toBe(false);
+
+    const profile = await request.get(
+      `${STAGING_URL}/rest/v1/profiles?id=eq.${seed.userId}&select=role`,
+      { headers: authed(userJwt) },
+    );
+    expect(profile.ok()).toBe(true);
+    const rows = await profile.json();
+    expect(rows[0]?.role).toBe('user');
+  });
+
+  test('#49: PATCH nama milik sendiri tetap diizinkan (kontrol positif)', async ({
+    request,
+  }) => {
+    const response = await request.patch(
+      `${STAGING_URL}/rest/v1/profiles?id=eq.${seed.userId}`,
+      { headers: authed(userJwt), data: { nama: 'SECURITY-TEST user' } },
+    );
+    expect(response.ok()).toBe(true);
+  });
+
+  test('#50: SELECT is_kunci_jawaban langsung ditolak', async ({ request }) => {
+    const response = await request.get(
+      `${STAGING_URL}/rest/v1/question_options?select=question_id,label,is_kunci_jawaban,skor&limit=5`,
+      { headers: authed(userJwt) },
+    );
+    expect(response.ok()).toBe(false);
+  });
+
+  test('#50: SELECT pembahasan langsung ditolak', async ({ request }) => {
+    const response = await request.get(
+      `${STAGING_URL}/rest/v1/questions?select=id,pertanyaan,pembahasan&limit=5`,
+      { headers: authed(userJwt) },
+    );
+    expect(response.ok()).toBe(false);
+  });
+
+  test('#50: SELECT kolom aman tetap jalan (kontrol positif)', async ({ request }) => {
+    const response = await request.get(
+      `${STAGING_URL}/rest/v1/question_options?select=id,label,teks&limit=5`,
+      { headers: authed(userJwt) },
+    );
+    expect(response.ok()).toBe(true);
+    const rows = await response.json();
+    expect(Array.isArray(rows)).toBe(true);
+    for (const row of rows) {
+      expect('is_kunci_jawaban' in row).toBe(false);
+    }
+  });
+
+  test('#50: RPC get_review_queue sebagai user biasa -> forbidden', async ({ request }) => {
+    const response = await request.post(`${STAGING_URL}/rest/v1/rpc/get_review_queue`, {
+      headers: authed(userJwt),
+      data: {},
+    });
+    expect(response.ok()).toBe(false);
+    expect(JSON.stringify(await response.json())).toContain('superuser');
+  });
+
+  test('#50: RPC get_answer_keys: owner dapat kunci, orang asing dapat []', async ({
+    request,
+  }) => {
+    const asOwner = await request.post(`${STAGING_URL}/rest/v1/rpc/get_answer_keys`, {
+      headers: authed(ownerJwt),
+      data: {
+        p_category_id: seed.categoryId,
+        p_owner_id: seed.ownerId,
+        p_question_ids: [seed.privateQuestionId],
+      },
+    });
+    expect(asOwner.ok()).toBe(true);
+    const owned = await asOwner.json();
+    expect(owned.length).toBe(1);
+    expect(owned[0].question_options.length).toBeGreaterThan(0);
+    expect(owned[0].question_options[0]).toHaveProperty('is_kunci_jawaban');
+
+    const asStranger = await request.post(`${STAGING_URL}/rest/v1/rpc/get_answer_keys`, {
+      headers: authed(userJwt),
+      data: {
+        p_category_id: seed.categoryId,
+        p_owner_id: seed.ownerId,
+        p_question_ids: [seed.privateQuestionId],
+      },
+    });
+    expect(asStranger.ok()).toBe(true);
+    expect(await asStranger.json()).toEqual([]);
+  });
+
+  test('#50: RPC get_attempt_review: pemilik boleh, orang asing ditolak', async ({
+    request,
+  }) => {
+    const asOwner = await request.post(`${STAGING_URL}/rest/v1/rpc/get_attempt_review`, {
+      headers: authed(userJwt),
+      data: { p_attempt_id: seed.attemptId },
+    });
+    expect(asOwner.ok()).toBe(true);
+    const review = await asOwner.json();
+    expect(review.questions[0].question_options[0]).toHaveProperty('is_kunci_jawaban');
+    expect(review.questions[0]).toHaveProperty('pembahasan');
+
+    const asStranger = await request.post(`${STAGING_URL}/rest/v1/rpc/get_attempt_review`, {
+      headers: authed(ownerJwt),
+      data: { p_attempt_id: seed.attemptId },
+    });
+    expect(asStranger.ok()).toBe(false);
+  });
+});
