@@ -18,40 +18,52 @@ export default async function ResultPage({ params }: ResultPageProps) {
     redirect('/login');
   }
 
-  const { data: attempt, error } = await supabase
-    .from('attempts')
-    .select('id, total_questions, correct_answers, score, completed_at, categories(code, name)')
-    .eq('id', attemptId)
-    .single();
+  // Kunci + pembahasan tidak lagi dibaca via SELECT langsung (kolomnya
+  // dicabut dari GRANT, issue #50) — review memakai RPC security definer
+  // yang hanya membuka kunci untuk attempt milik user ini (atau superuser).
+  const { data: reviewData, error } = await supabase.rpc('get_attempt_review', {
+    p_attempt_id: attemptId,
+  });
 
-  if (error || !attempt) {
+  if (error || !reviewData) {
     notFound();
   }
+
+  const review = reviewData as {
+    attempt: {
+      id: string;
+      total_questions: number;
+      correct_answers: number;
+      score: number;
+      completed_at: string;
+      categories: { code: string; name: string } | Array<{ code: string; name: string }>;
+    };
+    answers: Array<{
+      question_id: string;
+      selected_option_id: string | null;
+      is_correct: boolean;
+      skor_diperoleh: number | null;
+    }>;
+    questions: Array<{
+      id: string;
+      pertanyaan: string;
+      pembahasan: string | null;
+      question_options: Array<{
+        id: string;
+        label: string;
+        teks: string;
+        is_kunci_jawaban: boolean | null;
+      }>;
+    }>;
+  };
+
+  const attempt = review.attempt;
+  const submittedAnswers = review.answers ?? [];
+  const questions = review.questions ?? [];
 
   const category = Array.isArray(attempt.categories)
     ? attempt.categories[0]
     : attempt.categories;
-  const { data: submittedAnswers, error: answersError } = await supabase
-    .from('attempt_answers')
-    .select('question_id, selected_option_id, is_correct, skor_diperoleh')
-    .eq('attempt_id', attempt.id)
-    .order('answered_at');
-
-  if (answersError) {
-    throw new Error(`Gagal memuat review jawaban: ${answersError.message}`);
-  }
-
-  const questionIds = submittedAnswers.map((answer) => answer.question_id);
-  const { data: questions, error: questionsError } = questionIds.length
-    ? await supabase
-        .from('questions')
-        .select('id, pertanyaan, pembahasan, question_options(id, label, teks, is_kunci_jawaban)')
-        .in('id', questionIds)
-    : { data: [], error: null };
-
-  if (questionsError) {
-    throw new Error(`Gagal memuat soal review: ${questionsError.message}`);
-  }
 
   const questionsById = new Map(questions.map((question) => [question.id, question]));
   const reviewItems = submittedAnswers

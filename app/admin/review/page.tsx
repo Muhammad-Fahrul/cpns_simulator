@@ -3,7 +3,7 @@ import {
   rejectContributorApplication,
 } from '@/app/actions';
 import { ApproveForm, RejectForm } from '@/components/admin/ApproveRejectButtons';
-import { QuestionReviewCard } from '@/components/admin/QuestionReviewCard';
+import { QuestionReviewCard, type QuestionForReview } from '@/components/admin/QuestionReviewCard';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function AdminReviewPage() {
@@ -33,14 +33,10 @@ export default async function AdminReviewPage() {
       .from('contributor_applications')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'pending'),
-    supabase
-      .from('questions')
-      .select(
-        'id, pertanyaan, subcategory, konteks, pembahasan, image_url, image_alt_text, contributor_id, submitted_at, status, categories(code, name), question_options(id, label, teks, is_kunci_jawaban, indikator_kualitas, skor, urutan), question_images(id, image_url, label, urutan)',
-      )
-      .eq('status', 'pending_review')
-      .order('submitted_at', { ascending: true })
-      .range(0, 99),
+    // Kunci + pembahasan dicabut dari GRANT (issue #50) — antrean review
+    // dibaca via RPC security definer khusus superuser, bentuknya sama
+    // seperti select sebelumnya.
+    supabase.rpc('get_review_queue'),
     supabase
       .from('questions')
       .select('id', { count: 'exact', head: true })
@@ -61,7 +57,7 @@ export default async function AdminReviewPage() {
 
   const profiles = profilesResult.data ?? [];
   const applications = applicationsResult.data ?? [];
-  const pendingQuestions = questionsResult.data ?? [];
+  const pendingQuestions = (questionsResult.data ?? []) as QuestionForReview[];
   const pendingApplicationsTotal = applicationsPendingCountResult.count ?? applications.length;
   const pendingQuestionsTotal = questionsPendingCountResult.count ?? pendingQuestions.length;
   const profileById = new Map(profiles.map((item) => [item.id, item]));
