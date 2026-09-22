@@ -19,14 +19,14 @@ const STAGING_ANON_KEY = process.env.STAGING_ANON_KEY;
 const TEST_PASSWORD = process.env.SECURITY_TEST_PASSWORD;
 
 test.describe('security API regression (#49, #50)', () => {
+  // Tanpa env staging seluruh file di-skip — termasuk di job `validate`
+  // yang memang tidak punya secret staging. Kehadiran secret ditegakkan
+  // oleh langkah khusus di job `security` (.github/workflows/pr.yml),
+  // bukan di sini, supaya test:e2e biasa tidak pernah merah karenanya.
   test.skip(
     !STAGING_URL || !STAGING_ANON_KEY || !TEST_PASSWORD,
     'STAGING_URL/STAGING_ANON_KEY/SECURITY_TEST_PASSWORD tidak diset — skip uji keamanan.',
   );
-
-  if (process.env.CI && (!STAGING_URL || !STAGING_ANON_KEY || !TEST_PASSWORD)) {
-    throw new Error('CI wajib menyediakan secret staging untuk uji keamanan.');
-  }
 
   let seed: {
     userId: string;
