@@ -18,7 +18,7 @@ BEGIN
     RAISE EXCEPTION 'REGRESI #49: authenticated masih punya UPDATE table-level di profiles';
   END IF;
 
-  SELECT coalesce(array_agg(DISTINCT column_name ORDER BY 1), '{}')
+  SELECT coalesce(array_agg(DISTINCT column_name ORDER BY column_name), '{}')
     INTO update_cols
   FROM information_schema.role_column_grants
   WHERE table_schema = 'public'
