@@ -247,26 +247,38 @@ export async function submitAttempt(input: {
 
   const questionIds = validAnswers.map((answer) => answer.questionId);
 
-  let questionsQuery = supabase
-    .from('questions')
-    .select('id, contributor_id, category_id, question_options(id, is_kunci_jawaban, skor)')
-    .eq('category_id', category.id)
-    .eq('status', 'approved')
-    .in('id', questionIds);
-
+  let clusterOwnerUuid: string | null;
   if (clusterOwnerId === 'public') {
-    questionsQuery = questionsQuery.is('contributor_id', null);
+    clusterOwnerUuid = null;
   } else if (clusterOwnerId) {
-    questionsQuery = questionsQuery.eq('contributor_id', clusterOwnerId);
+    clusterOwnerUuid = clusterOwnerId;
   } else {
     throw new Error('Cluster soal wajib dipilih.');
   }
 
-  const { data: questions, error: questionsError } = await questionsQuery;
+  // Kunci jawaban tidak lagi dibaca via SELECT langsung (kolomnya dicabut
+  // dari GRANT, issue #50) — scoring memakai RPC security definer yang
+  // mengembalikan kunci hanya untuk soal yang boleh diakses user.
+  const { data: keysData, error: keysError } = await supabase.rpc('get_answer_keys', {
+    p_category_id: category.id,
+    p_owner_id: clusterOwnerUuid,
+    p_question_ids: questionIds,
+  });
 
-  if (questionsError) {
-    throw new Error(`Gagal memuat kunci jawaban: ${questionsError.message}`);
+  if (keysError) {
+    throw new Error(`Gagal memuat kunci jawaban: ${keysError.message}`);
   }
+
+  const questions = (keysData ?? []) as Array<{
+    id: string;
+    contributor_id: string | null;
+    category_id: string;
+    question_options: Array<{
+      id: string;
+      is_kunci_jawaban: boolean | null;
+      skor: number | null;
+    }>;
+  }>;
 
   if (
     !questions ||

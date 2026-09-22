@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 
 import { createClient } from '@/lib/supabase/server';
-import { QuestionReviewCard } from '@/components/admin/QuestionReviewCard';
+import { QuestionReviewCard, type QuestionForReview } from '@/components/admin/QuestionReviewCard';
 
 type ReviewPageProps = {
   params: Promise<{ contributorId: string }>;
@@ -30,15 +30,9 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
 
   const [contributorResult, questionsResult, pendingCountResult] = await Promise.all([
     supabase.from('profiles').select('id, nama, email').eq('id', contributorId).maybeSingle(),
-    supabase
-      .from('questions')
-      .select(
-        'id, pertanyaan, subcategory, konteks, pembahasan, image_url, image_alt_text, contributor_id, submitted_at, status, categories(code, name), question_options(id, label, teks, is_kunci_jawaban, indikator_kualitas, skor, urutan), question_images(id, image_url, label, urutan)',
-      )
-      .eq('contributor_id', contributorId)
-      .eq('status', 'pending_review')
-      .order('submitted_at', { ascending: true })
-      .range(0, 99),
+    // Kunci + pembahasan dicabut dari GRANT (issue #50) — dibaca via RPC
+    // security definer khusus superuser, bentuknya sama seperti sebelumnya.
+    supabase.rpc('get_contributor_review', { p_contributor_id: contributorId }),
     supabase
       .from('questions')
       .select('id', { count: 'exact', head: true })
@@ -59,7 +53,8 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
     notFound();
   }
   const contributorName = contributorResult.data.nama ?? 'Contributor';
-  const pendingTotal = pendingCountResult.count ?? questionsResult.data.length;
+  const pendingQuestions = (questionsResult.data ?? []) as QuestionForReview[];
+  const pendingTotal = pendingCountResult.count ?? pendingQuestions.length;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -73,16 +68,16 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
         <p className="rounded-xl bg-accent/10 p-4 text-sm text-ink">
           {pendingTotal} soal pending dari contributor ini. Review setiap soal
           sebelum menyetujui atau menolaknya.
-          {pendingTotal > questionsResult.data.length &&
-            ` (menampilkan ${questionsResult.data.length} antrean terlama)`}
+          {pendingTotal > pendingQuestions.length &&
+            ` (menampilkan ${pendingQuestions.length} antrean terlama)`}
         </p>
 
-        {!questionsResult.data.length ? (
+        {!pendingQuestions.length ? (
           <div className="rounded-xl bg-white p-8 text-center text-ink-muted">
             Tidak ada soal pending dari contributor ini.
           </div>
         ) : (
-          questionsResult.data.map((question) => (
+          pendingQuestions.map((question) => (
             <QuestionReviewCard
               key={question.id}
               question={question}
