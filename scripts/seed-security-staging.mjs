@@ -94,17 +94,19 @@ async function main() {
   if (categoryError || !category) throw categoryError ?? new Error('Kategori TWK tidak ada.');
   console.log(`ok: kategori TWK ${category.id}`);
 
-  // Bersihkan artefak uji sebelumnya (cascade menghapus opsi).
-  const { error: wipeQuestionsError } = await admin
-    .from('questions')
-    .delete()
-    .like('pertanyaan', `${MARK}%`);
-  if (wipeQuestionsError) throw wipeQuestionsError;
+  // Bersihkan artefak uji sebelumnya. Urutan penting: attempt dulu
+  // (cascade menghapus attempt_answers yang mereferensi soal uji),
+  // baru soal — sebaliknya FK attempt_answers_question_id_fkey menolak.
   const { error: wipeAttemptsError } = await admin
     .from('attempts')
     .delete()
     .eq('user_id', plainUser.id);
   if (wipeAttemptsError) throw wipeAttemptsError;
+  const { error: wipeQuestionsError } = await admin
+    .from('questions')
+    .delete()
+    .like('pertanyaan', `${MARK}%`);
+  if (wipeQuestionsError) throw wipeQuestionsError;
 
   async function insertQuestion({ contributorId, soal }) {
     const { data: question, error: questionError } = await admin
