@@ -53,7 +53,8 @@ npm run test:security           # asersi SQL grant/trigger/RPC
 Butuh env staging di `.env.local` (lihat `.env.example`) dan CLI terhubung ke
 project staging. Tanpa env tersebut, spec API otomatis di-skip. Di CI, job
 `security` membutuhkan GitHub secrets: `STAGING_URL`, `STAGING_ANON_KEY`,
-`STAGING_SERVICE_KEY`, `STAGING_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`,
+`STAGING_SERVICE_KEY`, `STAGING_DB_URL` (connection string postgres user,
+password-nya di-percent-encode bila mengandung karakter khusus),
 `SECURITY_TEST_PASSWORD`.
 
 Endpoint `GET /api/health/supabase` digunakan untuk memeriksa koneksi Supabase tanpa

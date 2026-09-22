@@ -9,8 +9,10 @@
  *
  * Prasyarat:
  *   - node scripts/seed-security-staging.mjs sudah dijalankan
- *   - CLI terhubung ke project staging: link lokal (supabase link) atau
- *     env STAGING_PROJECT_REF (+ SUPABASE_ACCESS_TOKEN untuk API Management)
+ *   - Akses DB staging via salah satu (prioritas berurutan):
+ *       1. env STAGING_DB_URL (dipakai CI; tanpa bergantung state link lokal)
+ *       2. env STAGING_PROJECT_REF (via Management API + SUPABASE_ACCESS_TOKEN)
+ *       3. project yang ter-link lokal (supabase link)
  *
  * Env opsional:
  *   STAGING_PROJECT_REF — bila diset, query diarahkan via --project-ref
@@ -56,8 +58,13 @@ function main() {
     }
   }
 
+  const dbUrl = process.env.STAGING_DB_URL;
   const projectRef = process.env.STAGING_PROJECT_REF;
-  const scopeArgs = projectRef ? ['--project-ref', projectRef] : ['--linked'];
+  const scopeArgs = dbUrl
+    ? ['--db-url', dbUrl]
+    : projectRef
+      ? ['--project-ref', projectRef]
+      : ['--linked'];
 
   const files = readdirSync(TEST_DIR)
     .filter((f) => f.endsWith('.sql'))
