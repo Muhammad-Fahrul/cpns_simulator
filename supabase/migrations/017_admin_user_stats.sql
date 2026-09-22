@@ -28,6 +28,11 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+-- Sama seperti 018: out-parameter RETURNS TABLE (attempts, ...) bertabrakan
+-- nama dengan kolom output. Tanpa direktif ini CREATE gagal dengan 42702
+-- ("column reference is ambiguous") pada fresh apply. 018 tetap
+-- menggantikan fungsi ini dengan versi finalnya.
+#variable_conflict use_column
 declare
   -- Escape LIKE wildcards so a literal "%" or "_" in the search box
   -- does not match everything.
@@ -84,7 +89,7 @@ begin
       )
     group by u.user_id, c.code
     order by u.user_id, count(*) desc
-  ),
+  )
   select
     u.id,
     u.nama,
