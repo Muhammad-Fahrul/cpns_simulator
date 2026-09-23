@@ -235,18 +235,6 @@ export async function submitAttempt(input: {
   const clusterOwnerId = String(input?.clusterOwnerId ?? '').trim();
   const validAnswers = validateAnswerPayload(input?.answers);
 
-  const { data: category, error: categoryError } = await supabase
-    .from('categories')
-    .select('id, code')
-    .eq('code', categoryCode)
-    .single();
-
-  if (categoryError || !category) {
-    throw new Error('Kategori latihan tidak ditemukan.');
-  }
-
-  const questionIds = validAnswers.map((answer) => answer.questionId);
-
   let clusterOwnerUuid: string | null;
   if (clusterOwnerId === 'public') {
     clusterOwnerUuid = null;
@@ -256,93 +244,22 @@ export async function submitAttempt(input: {
     throw new Error('Cluster soal wajib dipilih.');
   }
 
-  // Kunci jawaban tidak lagi dibaca via SELECT langsung (kolomnya dicabut
-  // dari GRANT, issue #50) — scoring memakai RPC security definer yang
-  // mengembalikan kunci hanya untuk soal yang boleh diakses user.
-  const { data: keysData, error: keysError } = await supabase.rpc('get_answer_keys', {
-    p_category_id: category.id,
+  const { data: attemptId, error: submitError } = await supabase.rpc('submit_attempt', {
+    // Penilaian + penulisan attempt eksklusif di DB (issue #57): skor
+    // dihitung dari kunci di dalam fungsi definer dalam satu transaksi,
+    // sehingga jalur tulis langsung via REST tidak bisa memalsukannya.
+    // Validasi di atas dipertahankan sebagai pertahanan lapis pertama
+    // (pesan error Indonesia yang ramah); RPC memvalidasi ulang mandiri.
+    p_category_code: categoryCode,
     p_owner_id: clusterOwnerUuid,
-    p_question_ids: questionIds,
+    p_answers: validAnswers,
   });
 
-  if (keysError) {
-    throw new Error(`Gagal memuat kunci jawaban: ${keysError.message}`);
+  if (submitError || !attemptId) {
+    throw new Error(`Gagal menyimpan attempt: ${submitError?.message ?? 'unknown error'}`);
   }
 
-  const questions = (keysData ?? []) as Array<{
-    id: string;
-    contributor_id: string | null;
-    category_id: string;
-    question_options: Array<{
-      id: string;
-      is_kunci_jawaban: boolean | null;
-      skor: number | null;
-    }>;
-  }>;
-
-  if (
-    !questions ||
-    questions.length !== questionIds.length ||
-    questions.some((question) => question.category_id !== category.id)
-  ) {
-    throw new Error('Soal tidak termasuk cluster yang Anda akses.');
-  }
-
-  const questionResults = validAnswers.map((answer) => {
-    const question = questions.find((item) => item.id === answer.questionId);
-    const options = Array.isArray(question?.question_options)
-      ? question.question_options
-      : question?.question_options
-        ? [question.question_options]
-        : [];
-    const selectedOption = options.find((option) => option.id === answer.selectedOptionId);
-    const correctOption = options.find((option) => option.is_kunci_jawaban);
-    const isCorrect = Boolean(selectedOption && correctOption && selectedOption.id === correctOption.id);
-    return {
-      questionId: answer.questionId,
-      selectedOptionId: answer.selectedOptionId,
-      isCorrect,
-      score: selectedOption?.skor ?? (isCorrect ? 5 : 0),
-    };
-  });
-  const correctAnswers = questionResults.filter((result) => result.isCorrect).length;
-  const totalScore = questionResults.reduce((sum, result) => sum + result.score, 0);
-  const score = questionResults.length
-    ? Math.round((totalScore / (questionResults.length * 5)) * 100 * 100) / 100
-    : 0;
-
-  const { data: attempt, error: attemptError } = await supabase
-    .from('attempts')
-    .insert({
-      user_id: user.id,
-      category_id: category.id,
-      total_questions: questions.length,
-      correct_answers: correctAnswers,
-      score,
-      completed_at: new Date().toISOString(),
-    })
-    .select('id')
-    .single();
-
-  if (attemptError || !attempt) {
-    throw new Error(`Gagal menyimpan attempt: ${attemptError?.message ?? 'unknown error'}`);
-  }
-
-  const { error: answersError } = await supabase.from('attempt_answers').insert(
-    questionResults.map((answer) => ({
-      attempt_id: attempt.id,
-      question_id: answer.questionId,
-      selected_option_id: answer.selectedOptionId,
-      is_correct: answer.isCorrect,
-      skor_diperoleh: answer.score,
-    })),
-  );
-
-  if (answersError) {
-    throw new Error(`Gagal menyimpan jawaban: ${answersError.message}`);
-  }
-
-  redirect(`/result/${attempt.id}`);
+  redirect(`/result/${attemptId}`);
 }
 
 export async function requestQuestionAccess(formData: FormData) {

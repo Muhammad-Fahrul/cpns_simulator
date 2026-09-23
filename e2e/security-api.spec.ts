@@ -218,4 +218,52 @@ test.describe('security API regression (#49, #50)', () => {
     );
     expect(response.ok()).toBe(true);
   });
+
+  test('#57: RPC submit_attempt valid via REST mengembalikan id attempt', async ({
+    request,
+  }) => {
+    const category = await request.get(
+      `${STAGING_URL}/rest/v1/categories?id=eq.${seed.categoryId}&select=code`,
+      { headers: authed(userJwt) },
+    );
+    expect(category.ok()).toBe(true);
+    const code = (await category.json())[0]?.code as string;
+    expect(code).toBeTruthy();
+
+    const optionId = await firstOptionId(request, userJwt, seed.publicQuestionId);
+
+    const response = await request.post(`${STAGING_URL}/rest/v1/rpc/submit_attempt`, {
+      headers: authed(userJwt),
+      data: {
+        p_category_code: code,
+        p_owner_id: null,
+        p_answers: [{ questionId: seed.publicQuestionId, selectedOptionId: optionId }],
+      },
+    });
+    expect(response.ok()).toBe(true);
+    const attemptId = await response.json();
+    expect(attemptId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
+  });
+
+  test('#57: RPC submit_attempt soal privat sebagai orang asing ditolak', async ({
+    request,
+  }) => {
+    const category = await request.get(
+      `${STAGING_URL}/rest/v1/categories?id=eq.${seed.categoryId}&select=code`,
+      { headers: authed(userJwt) },
+    );
+    const code = (await category.json())[0]?.code as string;
+
+    const response = await request.post(`${STAGING_URL}/rest/v1/rpc/submit_attempt`, {
+      headers: authed(userJwt),
+      data: {
+        p_category_code: code,
+        p_owner_id: seed.ownerId,
+        p_answers: [{ questionId: seed.privateQuestionId, selectedOptionId: null }],
+      },
+    });
+    expect(response.ok()).toBe(false);
+  });
 });
