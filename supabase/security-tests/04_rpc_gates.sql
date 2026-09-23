@@ -6,6 +6,10 @@
 --
 -- Impersonasi: SET ROLE authenticated + klaim JWT sub. Semua di dalam
 -- transaksi yang di-rollback (hanya SELECT, tanpa tulisan).
+--
+-- Catatan Fase 2 (#59): blok get_answer_keys dihapus bersama fungsinya
+-- (DROP di 025) — cakupan kunci kini diuji via submit_attempt (06) dan
+-- get_attempt_review di bawah.
 
 -- get_review_queue: user biasa HARUS ditolak.
 BEGIN;
@@ -22,49 +26,6 @@ BEGIN
       RAISE;
     END IF;
   END;
-END $$;
-
-ROLLBACK;
-
--- get_answer_keys: owner dapat 1 baris berisi kunci; orang asing dapat [].
-BEGIN;
-SET LOCAL role authenticated;
-SELECT set_config('request.jwt.claims', json_build_object('sub', '__OWNER_ID__')::text, true);
-
-DO $$
-DECLARE
-  hasil jsonb;
-BEGIN
-  hasil := public.get_answer_keys(
-    '__CATEGORY_ID__'::uuid, '__OWNER_ID__'::uuid, ARRAY['__PRIVATE_QID__'::uuid]
-  );
-
-  IF jsonb_array_length(hasil) <> 1 THEN
-    RAISE EXCEPTION 'REGRESI #50: get_answer_keys owner mengembalikan % baris, harusnya 1', jsonb_array_length(hasil);
-  END IF;
-
-  IF hasil::text NOT LIKE '%is_kunci_jawaban%' THEN
-    RAISE EXCEPTION 'REGRESI #50: get_answer_keys owner tidak memuat kunci';
-  END IF;
-END $$;
-
-ROLLBACK;
-
-BEGIN;
-SET LOCAL role authenticated;
-SELECT set_config('request.jwt.claims', json_build_object('sub', '__USER_ID__')::text, true);
-
-DO $$
-DECLARE
-  hasil jsonb;
-BEGIN
-  hasil := public.get_answer_keys(
-    '__CATEGORY_ID__'::uuid, '__OWNER_ID__'::uuid, ARRAY['__PRIVATE_QID__'::uuid]
-  );
-
-  IF hasil <> '[]'::jsonb THEN
-    RAISE EXCEPTION 'REGRESI #50: get_answer_keys membocorkan kunci ke user asing';
-  END IF;
 END $$;
 
 ROLLBACK;

@@ -130,33 +130,27 @@ test.describe('security API regression (#49, #50)', () => {
     expect(JSON.stringify(await response.json())).toContain('superuser');
   });
 
-  test('#50: RPC get_answer_keys: owner dapat kunci, orang asing dapat []', async ({
-    request,
-  }) => {
-    const asOwner = await request.post(`${STAGING_URL}/rest/v1/rpc/get_answer_keys`, {
-      headers: authed(ownerJwt),
+  test('#59: POST attempts skor palsu langsung ditolak', async ({ request }) => {
+    const forged = await request.post(`${STAGING_URL}/rest/v1/attempts`, {
+      headers: { ...authed(userJwt), Prefer: 'return=representation' },
       data: {
-        p_category_id: seed.categoryId,
-        p_owner_id: seed.ownerId,
-        p_question_ids: [seed.privateQuestionId],
+        user_id: seed.userId,
+        category_id: seed.categoryId,
+        total_questions: 10,
+        correct_answers: 10,
+        score: 100,
+        completed_at: new Date().toISOString(),
       },
     });
-    expect(asOwner.ok()).toBe(true);
-    const owned = await asOwner.json();
-    expect(owned.length).toBe(1);
-    expect(owned[0].question_options.length).toBeGreaterThan(0);
-    expect(owned[0].question_options[0]).toHaveProperty('is_kunci_jawaban');
+    expect(forged.ok()).toBe(false);
+  });
 
-    const asStranger = await request.post(`${STAGING_URL}/rest/v1/rpc/get_answer_keys`, {
-      headers: authed(userJwt),
-      data: {
-        p_category_id: seed.categoryId,
-        p_owner_id: seed.ownerId,
-        p_question_ids: [seed.privateQuestionId],
-      },
-    });
-    expect(asStranger.ok()).toBe(true);
-    expect(await asStranger.json()).toEqual([]);
+  test('#59: PATCH skor attempt sendiri ditolak', async ({ request }) => {
+    const response = await request.patch(
+      `${STAGING_URL}/rest/v1/attempts?id=eq.${seed.attemptId}`,
+      { headers: authed(userJwt), data: { score: 100, correct_answers: 99 } },
+    );
+    expect(response.ok()).toBe(false);
   });
 
   test('#50: RPC get_attempt_review: pemilik boleh, orang asing ditolak', async ({
