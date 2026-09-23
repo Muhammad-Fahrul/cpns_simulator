@@ -17,6 +17,10 @@ SELECT
     WHERE qo.question_id = '__PUBLIC_QID__'::uuid
       AND qo.is_kunci_jawaban IS TRUE) AS oid;
 
+-- Tabel temp milik peran sesi postgres; berikan baca agar peran
+-- impersonasi (authenticated) bisa memakainya di bawah.
+GRANT SELECT ON sec_ctx TO authenticated;
+
 -- Kasus 1 (positif): jawaban benar soal publik -> attempt skor 100.
 BEGIN;
 SET LOCAL role authenticated;
