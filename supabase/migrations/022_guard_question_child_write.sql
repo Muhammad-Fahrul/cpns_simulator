@@ -11,10 +11,14 @@
 -- 005 + 011/019).
 --
 -- Pengecualian dua lapis (Opsi A, disengaja):
---   1. WHEN mem bypass service_role/postgres (dashboard SQL editor, seed dan
---      skrip service-key — PostgREST tidak bisa SET ROLE ke keduanya).
+--   1. WHEN hanya menyalakan guard untuk peran aplikasi PostgREST
+--      (anon, authenticated). Daftar-putih terbalik ini disengaja: nama peran
+--      admin bervariasi (postgres, service_role, peran pooler/admin lain)
+--      dan semuanya memang di luar jangkauan guard — guard mengikat jalur
+--      aplikasi, bukan administrator. Pendekatan daftar-hitam nama admin
+--      terbukti rapuh (nama peran pooler tidak selalu 'postgres').
 --   2. is_superuser() di badan fungsi (superuser app via JWT).
--- Tanpa lapis 1, seed otomasi #53 (insert via service key, auth.uid() NULL)
+-- Tanpa lapis ini, seed otomasi #53 (insert via service key, auth.uid() NULL)
 -- akan ditolak guard ini.
 
 create or replace function public.guard_question_child_write()
@@ -58,12 +62,12 @@ drop trigger if exists question_options_write_guard on public.question_options;
 create trigger question_options_write_guard
   before insert or update or delete on public.question_options
   for each row
-  when (pg_catalog.current_setting('role', true) not in ('service_role', 'postgres'))
+  when (pg_catalog.current_setting('role', true) in ('anon', 'authenticated'))
   execute function public.guard_question_child_write();
 
 drop trigger if exists question_images_write_guard on public.question_images;
 create trigger question_images_write_guard
   before insert or update or delete on public.question_images
   for each row
-  when (pg_catalog.current_setting('role', true) not in ('service_role', 'postgres'))
+  when (pg_catalog.current_setting('role', true) in ('anon', 'authenticated'))
   execute function public.guard_question_child_write();

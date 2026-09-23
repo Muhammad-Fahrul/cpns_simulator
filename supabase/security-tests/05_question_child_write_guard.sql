@@ -19,12 +19,16 @@ BEGIN
     RAISE EXCEPTION 'REGRESI #55: trigger guard tabel anak hilang/tidak aktif';
   END IF;
 
+  -- pg_get_triggerdef menormalkan IN (...) menjadi = ANY (ARRAY[...]),
+  -- jadi asersi mencocokkan bentuk ternormalisasi tersebut.
   IF (
     SELECT count(*) FROM pg_trigger
     WHERE tgname IN ('question_options_write_guard', 'question_images_write_guard')
-      AND pg_get_triggerdef(oid) LIKE '%service_role%postgres%'
+      AND pg_get_triggerdef(oid) LIKE '%= ANY%'
+      AND pg_get_triggerdef(oid) LIKE '%anon%'
+      AND pg_get_triggerdef(oid) LIKE '%authenticated%'
   ) <> 2 THEN
-    RAISE EXCEPTION 'REGRESI #55: WHEN trigger anak tidak mengecualikan service_role+postgres';
+    RAISE EXCEPTION 'REGRESI #55: WHEN trigger anak tidak terbatas ke peran anon/authenticated';
   END IF;
 
   IF pg_get_functiondef('public.guard_question_child_write()'::regprocedure)
