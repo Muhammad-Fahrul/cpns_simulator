@@ -41,7 +41,7 @@ VALUES
   ('__CATEGORY_ID__'::uuid, 'umum', 'SECURITY-TEST fixture guard anak', '__USER_ID__'::uuid, 'draft');
 
 INSERT INTO public.question_options (question_id, label, urutan, teks, is_kunci_jawaban)
-SELECT q.id, v.label, v.urutan, v.teks, v.is_kunci
+SELECT q.id, v.label::public.question_option_label, v.urutan, v.teks, v.is_kunci
 FROM public.questions q,
   (VALUES ('A', 1, 'SECURITY-TEST A', true), ('B', 2, 'SECURITY-TEST B', false))
   AS v(label, urutan, teks, is_kunci)
