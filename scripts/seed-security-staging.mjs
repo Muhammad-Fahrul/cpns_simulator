@@ -108,7 +108,7 @@ async function main() {
     .like('pertanyaan', `${MARK}%`);
   if (wipeQuestionsError) throw wipeQuestionsError;
 
-  async function insertQuestion({ contributorId, soal }) {
+  async function insertQuestion({ contributorId, soal, status = 'approved' }) {
     const { data: question, error: questionError } = await admin
       .from('questions')
       .insert({
@@ -117,8 +117,8 @@ async function main() {
         pertanyaan: `${MARK} ${soal}`,
         pembahasan: `${MARK} pembahasan ${soal}`,
         contributor_id: contributorId,
-        status: 'approved',
-        submitted_at: new Date().toISOString(),
+        status,
+        submitted_at: status === 'approved' ? new Date().toISOString() : null,
       })
       .select('id')
       .single();
@@ -146,7 +146,14 @@ async function main() {
     contributorId: owner.id,
     soal: 'soal privat owner',
   });
-  console.log(`ok: soal publik ${publicQuestionId}, soal privat ${privateQuestionId}`);
+  // Soal draft milik owner-tester untuk uji guard tabel anak (#55):
+  // opsi soal draft BOLEH diubah owner, opsi soal approved TIDAK.
+  const draftQuestionId = await insertQuestion({
+    contributorId: owner.id,
+    soal: 'soal draft owner',
+    status: 'draft',
+  });
+  console.log(`ok: soal publik ${publicQuestionId}, soal privat ${privateQuestionId}, soal draft ${draftQuestionId}`);
 
   const { data: correctOption, error: correctOptionError } = await admin
     .from('question_options')
@@ -187,6 +194,7 @@ async function main() {
     superuserId: users['security-tester-superuser@invalid.test'].id,
     publicQuestionId,
     privateQuestionId,
+    draftQuestionId,
     attemptId: attempt.id,
   };
   writeFileSync('e2e/security-seed.json', `${JSON.stringify(seed, null, 2)}\n`);

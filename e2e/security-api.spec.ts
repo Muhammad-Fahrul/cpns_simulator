@@ -12,7 +12,7 @@
  * CI tanpa env     -> gagal eksplisit (jangan hijau palsu).
  */
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 
 const STAGING_URL = process.env.STAGING_URL;
 const STAGING_ANON_KEY = process.env.STAGING_ANON_KEY;
@@ -33,6 +33,7 @@ test.describe('security API regression (#49, #50)', () => {
     ownerId: string;
     publicQuestionId: string;
     privateQuestionId: string;
+    draftQuestionId: string;
     attemptId: string;
     categoryId: string;
   };
@@ -175,5 +176,46 @@ test.describe('security API regression (#49, #50)', () => {
       data: { p_attempt_id: seed.attemptId },
     });
     expect(asStranger.ok()).toBe(false);
+  });
+
+  async function firstOptionId(
+    request: APIRequestContext,
+    jwt: string,
+    questionId: string,
+  ): Promise<string> {
+    const response = await request.get(
+      `${STAGING_URL}/rest/v1/question_options?question_id=eq.${questionId}&select=id&order=urutan&limit=1`,
+      { headers: authed(jwt) },
+    );
+    expect(response.ok()).toBe(true);
+    const rows = await response.json();
+    expect(rows.length).toBeGreaterThan(0);
+    return rows[0].id;
+  }
+
+  test('#55: PATCH opsi soal approved milik owner ditolak guard', async ({ request }) => {
+    const optionId = await firstOptionId(request, ownerJwt, seed.privateQuestionId);
+
+    const patchTeks = await request.patch(
+      `${STAGING_URL}/rest/v1/question_options?id=eq.${optionId}`,
+      { headers: authed(ownerJwt), data: { teks: 'SECURITY-TEST ubahan licik' } },
+    );
+    expect(patchTeks.ok()).toBe(false);
+
+    const patchKunci = await request.patch(
+      `${STAGING_URL}/rest/v1/question_options?id=eq.${optionId}`,
+      { headers: authed(ownerJwt), data: { is_kunci_jawaban: true } },
+    );
+    expect(patchKunci.ok()).toBe(false);
+  });
+
+  test('#55: PATCH opsi soal draft milik owner tetap diizinkan', async ({ request }) => {
+    const optionId = await firstOptionId(request, ownerJwt, seed.draftQuestionId);
+
+    const response = await request.patch(
+      `${STAGING_URL}/rest/v1/question_options?id=eq.${optionId}`,
+      { headers: authed(ownerJwt), data: { teks: 'SECURITY-TEST opsi draft' } },
+    );
+    expect(response.ok()).toBe(true);
   });
 });
