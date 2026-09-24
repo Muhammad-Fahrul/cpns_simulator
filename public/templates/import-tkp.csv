@@ -1,0 +1,2 @@
+type,subcategory,pertanyaan,konteks,pembahasan,konteksKompetensi,option_A,indikator_A,skor_A,option_B,indikator_B,skor_B,option_C,indikator_C,skor_C,option_D,indikator_D,skor_D,option_E,indikator_E,skor_E
+TKP,Pelayanan Publik,"Warga mengeluh antrean lama. Respons Anda?","","Prioritaskan solusi cepat tanpa abaikan prosedur.","Orientasi pelayanan",Menyalahkan warga,terburuk,1,Meminta warga menunggu tanpa kepastian,buruk,2,Menjelaskan alur dan memberi estimasi waktu,baik,4,Mencari akar masalah dan mengusulkan perbaikan,terbaik,5,Bersikap acuh,netral,3

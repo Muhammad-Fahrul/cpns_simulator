@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { href: '/admin', label: 'Overview', icon: 'overview' },
   { href: '/admin/users', label: 'Users', icon: 'users' },
   { href: '/admin/review', label: 'Review Soal', icon: 'review' },
+  { href: '/admin/import', label: 'Import Soal', icon: 'review' },
   { href: '/admin/kontributor', label: 'Kontributor', icon: 'contributor' },
 ] as const;
 
