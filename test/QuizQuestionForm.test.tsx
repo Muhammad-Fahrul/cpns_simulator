@@ -38,7 +38,10 @@ describe('QuizQuestionForm', () => {
   beforeEach(() => mockSubmitAttempt.mockClear());
 
   it('moves between questions and submits selected answers', async () => {
-    const user = userEvent.setup();
+    // user-event v14 menyisipkan delay buatan antar-event; delay:null membuat
+    // 5 klik berurutan muat dalam budget Jest (issue #65). Tanpa ini test
+    // flaky timeout 5000ms bahkan di main murni.
+    const user = userEvent.setup({ delay: null });
     render(
       <QuizQuestionForm
         categoryCode="TWK"
@@ -62,11 +65,11 @@ describe('QuizQuestionForm', () => {
         { questionId: 'q2', selectedOptionId: 'b2' },
       ],
     });
-  });
+  }, 15000);
 
   it('shows a server error and re-enables submission', async () => {
     mockSubmitAttempt.mockRejectedValueOnce(new Error('Gagal menyimpan'));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(
       <QuizQuestionForm
         categoryCode="TWK"
