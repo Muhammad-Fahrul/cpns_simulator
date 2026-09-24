@@ -1,0 +1,53 @@
+name: "🛡️ Security finding"
+description: Laporkan kerentanan keamanan (baca docs/SECURITY_PLAYBOOK.md dulu)
+title: "[Security] "
+labels: ["security"]
+body:
+  - type: textarea
+    id: lokasi
+    attributes:
+      label: Lokasi
+      description: File dan baris/p-entitas yang bermasalah (mis. 004_create_profiles.sql:16-19)
+      placeholder: supabase/migrations/xxx.sql:baris
+    validations:
+      required: true
+  - type: textarea
+    id: poc
+    attributes:
+      label: Bukti konsep (PoC)
+      description: Request/langkah yang membuktikan eksploitasi (method, path, body)
+      placeholder: PATCH /rest/v1/profiles?id=eq.<uid> Body: {"role": "superuser"}
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - critical
+        - high
+        - medium
+        - low
+    validations:
+      required: true
+  - type: textarea
+    id: dampak
+    attributes:
+      label: Dampak
+      description: Apa yang bisa dilakukan penyerang dan seberapa luas
+    validations:
+      required: true
+  - type: textarea
+    id: usulan
+    attributes:
+      label: Usulan perbaikan (opsional)
+      description: Sketsa solusi bila ada; akan diverifikasi dulu terhadap kode
+  - type: checkboxes
+    id: kriteria
+    attributes:
+      label: Acceptance criteria
+      options:
+        - label: PoC di atas ditolak setelah perbaikan
+        - label: Alur legal terkait tetap berjalan (kuis/scoring/review/seed)
+        - label: Uji regresi otomatis ditambahkan (API-test dan/atau asersi SQL)
+        - label: build + test + lint hijau

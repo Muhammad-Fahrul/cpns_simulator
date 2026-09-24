@@ -64,6 +64,16 @@ mereka.
 - Nama file/komponen React: PascalCase untuk komponen, camelCase untuk fungsi/variabel.
 - Route folder: kebab-case.
 
+## Kerjaan Keamanan
+
+- WAJIB baca `docs/SECURITY_PLAYBOOK.md` sebelum mengerjakan issue
+  keamanan — di sana ada protokol verifikasi, checklist ancaman Supabase,
+  alur eksekusi, dan panduan otomasi. Perintah cepat (opencode):
+  `/verify-finding`, `/security-plan`, `/security-verify`.
+- Setiap permukaan istimewa baru (grant, policy, RPC definer, trigger)
+  WAJIB disertai uji regresi (API-test dan/atau asersi SQL, lihat §4
+  playbook) — jangan cuma implementasi tanpa test.
+
 ## Scope per Issue
 
 - Setiap issue dikerjakan sebagai 1 PR terpisah.
