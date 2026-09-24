@@ -57,6 +57,9 @@ export default async function ContributorQuestionsPage({ searchParams }: Contrib
             <Link href="/contributor/questions/new" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white">
               Tambah soal
             </Link>
+            <Link href="/contributor/questions/import" className="rounded-lg border px-4 py-2 text-sm">
+              Import CSV
+            </Link>
             <Link href="/contributor/access" className="rounded-lg border px-4 py-2 text-sm">
               Kelola akses
             </Link>
