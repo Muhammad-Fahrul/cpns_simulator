@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
@@ -48,10 +49,13 @@ export default async function ResultPage({ params }: ResultPageProps) {
       id: string;
       pertanyaan: string;
       pembahasan: string | null;
+      image_url: string | null;
+      image_alt_text: string | null;
       question_options: Array<{
         id: string;
         label: string;
         teks: string;
+        image_url: string | null;
         is_kunci_jawaban: boolean | null;
       }>;
     }>;
@@ -143,6 +147,52 @@ export default async function ResultPage({ params }: ResultPageProps) {
                   </strong>
                 </p>
               </div>
+              {question.image_url && (
+                <figure className="mt-4 overflow-hidden rounded-lg border border-slate-200">
+                  <div className="relative aspect-video w-full bg-slate-100">
+                    <Image
+                      src={question.image_url}
+                      alt={question.image_alt_text ?? 'Gambar soal'}
+                      fill
+                      sizes="(min-width: 768px) 768px, 100vw"
+                      className="object-contain"
+                    />
+                  </div>
+                </figure>
+              )}
+              {question.question_options.some((option) => option.image_url) && (
+                <div className="mt-4 grid gap-2 sm:grid-cols-5">
+                  {question.question_options.map((option) => (
+                    <figure
+                      key={option.id}
+                      className={`overflow-hidden rounded-lg border p-1 text-center ${
+                        option.id === answer.selected_option_id
+                          ? 'border-blue-500'
+                          : option.is_kunci_jawaban
+                            ? 'border-emerald-500'
+                            : 'border-slate-200'
+                      }`}
+                    >
+                      {option.image_url && (
+                        <span className="relative block aspect-square w-full overflow-hidden rounded-md bg-slate-100">
+                          <Image
+                            src={option.image_url}
+                            alt={`Gambar opsi ${option.label}`}
+                            fill
+                            sizes="150px"
+                            className="object-contain"
+                          />
+                        </span>
+                      )}
+                      <figcaption className="py-1 text-xs font-semibold text-slate-700">
+                        {option.label}
+                        {option.id === answer.selected_option_id ? ' (Anda)' : ''}
+                        {option.is_kunci_jawaban ? ' (Kunci)' : ''}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              )}
               {question.pembahasan && (
                 <p className="mt-4 border-t border-slate-100 pt-4 text-sm text-slate-600">
                   <strong>Pembahasan:</strong> {question.pembahasan}

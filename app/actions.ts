@@ -6,6 +6,11 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { isSuperuser } from '@/lib/auth/roles';
 import { questionSubmissionSchema, optionLabels } from '@/lib/contributor/question-schema';
+import {
+  figuralExtension,
+  isFiguralQuestion,
+  validateFiguralImage,
+} from '@/lib/contributor/figural';
 
 const MAX_TEXT_LENGTH = 2000;
 const MAX_REASON_LENGTH = 500;
@@ -841,9 +846,90 @@ export async function submitContributorQuestion(formData: FormData) {
   }
 
   const image = formData.get('image');
-  if (values.type === 'TIU' && values.subcategory.toLowerCase() === 'figural'
-      && (!(image instanceof File) || image.size === 0)) {
-    throw new Error('Gambar wajib diunggah untuk subkategori Figural.');
+  const isFigural = values.type === 'TIU' && isFiguralQuestion(values.type, values.subcategory);
+  if (isFigural && (!(image instanceof File) || image.size === 0)) {
+    throw new Error('Gambar stimulus wajib diunggah untuk soal Figural.');
+  }
+  if (isFigural) {
+    // Figural wajib 1 stimulus + 5 opsi; parent sudah terbuat (butuh ID untuk
+    // path storage), jadi setiap kegagalan di bawah membersihkan parent
+    // (cascade ke options) + file yang sudah ter-upload.
+    const uploadedPaths: string[] = [];
+    // Salin ke lokal: narrowing user/createdQuestion hilang di dalam closure.
+    const figuralOwnerId = user.id;
+    const figuralQuestionId = createdQuestion.id;
+    try {
+      const stimulusFile = validateFiguralImage(image, 'stimulus');
+      const optionFiles = optionLabels.map((label) => ({
+        label,
+        file: validateFiguralImage(formData.get(`option_image_${label}`), `opsi ${label}`),
+      }));
+
+      async function uploadFiguralImage(file: File, storageName: string): Promise<string> {
+        const path = `${figuralOwnerId}/${figuralQuestionId}/${storageName}.${figuralExtension(file.type)}`;
+        const { error: uploadError } = await supabase.storage
+          .from('question-images')
+          .upload(path, file, { contentType: file.type, upsert: false });
+        if (uploadError) {
+          throw new Error(`Gagal mengunggah gambar ${storageName}: ${uploadError.message}`);
+        }
+        uploadedPaths.push(path);
+        const { data: publicUrl } = supabase.storage.from('question-images').getPublicUrl(path);
+        return publicUrl.publicUrl;
+      }
+
+      const stimulusUrl = await uploadFiguralImage(stimulusFile, 'stimulus');
+      const optionUrls = await Promise.all(
+        optionFiles.map(async ({ label, file }) => ({
+          label,
+          url: await uploadFiguralImage(file, label),
+        })),
+      );
+
+      const { error: stimulusUpdateError } = await supabase
+        .from('questions')
+        .update({
+          image_url: stimulusUrl,
+          image_alt_text: values.imageAltText || null,
+        })
+        .eq('id', createdQuestion.id);
+      if (stimulusUpdateError) {
+        throw new Error(`Gagal menyimpan gambar stimulus: ${stimulusUpdateError.message}`);
+      }
+
+      for (const { label, url } of optionUrls) {
+        const { error: optionUpdateError } = await supabase
+          .from('question_options')
+          .update({ image_url: url })
+          .eq('question_id', createdQuestion.id)
+          .eq('label', label);
+        if (optionUpdateError) {
+          throw new Error(`Gagal menyimpan gambar opsi ${label}: ${optionUpdateError.message}`);
+        }
+      }
+
+      const { error: imagesError } = await supabase.from('question_images').insert([
+        { question_id: createdQuestion.id, image_url: stimulusUrl, urutan: 1, label: 'Stimulus' },
+        ...optionUrls.map(({ label, url }, optionIndex) => ({
+          question_id: createdQuestion.id,
+          image_url: url,
+          urutan: optionIndex + 2,
+          label: `Opsi ${label}`,
+        })),
+      ]);
+      if (imagesError) {
+        throw new Error(`Gagal menyimpan referensi gambar: ${imagesError.message}`);
+      }
+    } catch (error) {
+      if (uploadedPaths.length > 0) {
+        await supabase.storage.from('question-images').remove(uploadedPaths);
+      }
+      await supabase.from('questions').delete().eq('id', createdQuestion.id);
+      throw error;
+    }
+
+    revalidatePath('/contributor/questions');
+    redirect('/contributor/questions?saved=1');
   }
   if (values.type === 'TIU' && image instanceof File && image.size > 0) {
     if (image.size > 5 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(image.type)) {
