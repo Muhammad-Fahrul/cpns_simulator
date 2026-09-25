@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useState } from 'react';
 
-import { submitAttempt } from '@/app/actions';
+import { submitAttempt, submitFilteredAttempt } from '@/app/actions';
 
 type QuizQuestion = {
   id: string;
@@ -22,12 +22,15 @@ type QuizQuestionFormProps = {
   categoryCode: string;
   clusterOwnerId: string | null;
   questions: QuizQuestion[];
+  /** Bila diisi, submit lewat RPC filtered (mode fokus subkategori). */
+  filterSubcategory?: string | null;
 };
 
 export default function QuizQuestionForm({
   categoryCode,
   clusterOwnerId,
   questions,
+  filterSubcategory,
 }: QuizQuestionFormProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | null>>({});
@@ -47,14 +50,23 @@ export default function QuizQuestionForm({
     setIsSubmitting(true);
 
     try {
-      await submitAttempt({
-        categoryCode,
-        clusterOwnerId,
-        answers: questions.map((question) => ({
-          questionId: question.id,
-          selectedOptionId: answers[question.id] ?? null,
-        })),
-      });
+      const payload = questions.map((question) => ({
+        questionId: question.id,
+        selectedOptionId: answers[question.id] ?? null,
+      }));
+      if (filterSubcategory) {
+        await submitFilteredAttempt({
+          categoryCode,
+          subcategory: filterSubcategory,
+          answers: payload,
+        });
+      } else {
+        await submitAttempt({
+          categoryCode,
+          clusterOwnerId,
+          answers: payload,
+        });
+      }
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : 'Gagal menyimpan jawaban.',
