@@ -30,7 +30,7 @@ export default async function Home() {
   const name = metadata?.full_name ?? metadata?.name ?? user?.email ?? 'Pengguna';
   const avatarUrl = metadata?.avatar_url ?? metadata?.picture;
 
-  const [{ data: clusters, error: clustersError }, { data: requests, error: requestsError }] = user
+  const [{ data: clusters, error: clustersError }, { data: requests, error: requestsError }, { data: contributorStatus }] = user
     ? await Promise.all([
         supabase
           .from('question_clusters')
@@ -43,10 +43,17 @@ export default async function Home() {
           .from('question_access_requests')
           .select('owner_id, category_id, status')
           .eq('requester_id', user.id),
+        supabase
+          .from('contributor_applications')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('status', 'approved')
+          .maybeSingle(),
       ])
     : [
         { data: null, error: null },
         { data: null, error: null },
+        { data: null },
       ];
 
   if (clustersError || requestsError) {
@@ -119,10 +126,10 @@ export default async function Home() {
                     Riwayat
                   </Link>
                   <Link
-                    href="/contributor/apply"
+                    href={contributorStatus ? '/contributor/questions' : '/contributor/apply'}
                     className="rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white ring-1 ring-inset ring-white/25 transition hover:bg-white/20"
                   >
-                    Contributor
+                    Kontributor
                   </Link>
                   <Link
                     href="/contributor/access"

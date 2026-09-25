@@ -130,7 +130,7 @@ export default function ContributorQuestionSubmitList({ questions }: { questions
       <button
         type="submit"
         disabled={!selected.length}
-        className="w-full rounded-lg bg-blue-600 px-5 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-full bg-ink px-5 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
       >
         Ajukan untuk review{selected.length ? ` (${selected.length})` : ''}
       </button>

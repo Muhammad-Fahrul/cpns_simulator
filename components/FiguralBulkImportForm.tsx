@@ -162,7 +162,7 @@ export default function FiguralBulkImportForm({ categories }: Props) {
   return (
     <div className="mt-8 space-y-5">
       <div className="flex flex-wrap gap-2 text-sm">
-        <a href="/templates/import-figural.csv" download className="rounded-lg border px-3 py-2 hover:bg-slate-50">
+        <a href="/templates/import-figural.csv" download className="rounded-full border border-ink px-4 py-2 hover:bg-slate-50">
           Template Figural (CSV)
         </a>
       </div>
@@ -262,7 +262,7 @@ export default function FiguralBulkImportForm({ categories }: Props) {
         type="button"
         onClick={handleImport}
         disabled={validResults.length === 0 || isSubmitting || validResults.length > MAX_BULK_IMPORT_ROWS}
-        className="w-full rounded-lg bg-blue-600 px-5 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-full bg-ink px-5 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isSubmitting ? 'Mengimpor...' : `Impor ${validResults.length} soal Figural sebagai draft`}
       </button>

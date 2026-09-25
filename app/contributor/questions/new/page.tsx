@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import ContributorQuestionForm from '@/components/ContributorQuestionForm';
-import { logout } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
 
 type NewQuestionPageProps = {
@@ -43,23 +42,12 @@ export default async function NewContributorQuestionPage({
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10">
-      <div className="mx-auto max-w-2xl rounded-2xl bg-white p-8 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">Contributor</p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">Submit soal baru</h1>
-          </div>
-          <div className="flex gap-2">
-            <Link href="/contributor/questions" className="rounded-lg border px-4 py-2 text-sm">
-              Daftar soal
-            </Link>
-            <Link href="/contributor/access" className="rounded-lg border px-4 py-2 text-sm">
-              Kelola akses
-            </Link>
-            <form action={logout}><button type="submit" className="rounded-lg border px-4 py-2 text-sm">Logout</button></form>
-          </div>
-        </div>
+    <main className="bg-canvas px-6 py-10">
+      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-8">
+        <h1 className="text-[40px] font-bold leading-tight text-ink">Tambah soal</h1>
+        <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
+          Soal tersimpan sebagai draft. Pilih soal di daftar soal untuk diajukan ke review.
+        </p>
         {submitted === '1' && (
           <p className="mt-6 rounded-lg bg-emerald-50 p-4 text-emerald-800">
             Soal berhasil disimpan sebagai draft. <Link href="/contributor/questions" className="font-semibold underline">Pilih soal untuk diajukan</Link> ke review superuser.
