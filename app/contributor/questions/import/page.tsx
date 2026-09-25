@@ -35,8 +35,8 @@ export default async function ContributorBulkImportPage() {
   }
 
   return (
-    <main className="bg-canvas px-6 py-10">
-      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-8">
+    <div className="space-y-6">
+      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
         <h1 className="text-[40px] font-bold leading-tight text-ink">Import soal</h1>
         <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
           Maksimal 100 soal per file. Hasil tersimpan sebagai draft, lalu ajukan untuk direview.
@@ -50,6 +50,6 @@ export default async function ContributorBulkImportPage() {
         </p>
         <FiguralBulkImportForm categories={categories ?? []} />
       </div>
-    </main>
+    </div>
   );
 }
