@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { markNotificationAsRead } from '@/app/actions';
@@ -24,22 +23,18 @@ export default async function NotificationsPage() {
     throw new Error(`Gagal memuat notifikasi: ${error.message}`);
   }
 
+  const list = notifications ?? [];
+  const unreadCount = list.filter((item) => !item.is_read).length;
+
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10">
-      <div className="mx-auto max-w-2xl rounded-2xl bg-white p-8 shadow-sm">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
-              CPNS Simulator
-            </p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">Notifikasi</h1>
-          </div>
-          <Link href="/" className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
-            Beranda
-          </Link>
-        </div>
-        <div className="mt-8 space-y-3">
-          {notifications.map((notification) => {
+    <div className="space-y-6">
+      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
+        <p className="text-sm text-ink-muted">
+          {list.length} notifikasi, {unreadCount} belum dibaca
+        </p>
+        <h1 className="mt-2 text-[40px] font-bold leading-tight text-ink">Notifikasi</h1>
+        <div className="mt-6 space-y-3">
+          {list.map((notification) => {
             const destination = getNotificationDestination(notification);
             return (
               <form key={notification.id} action={markNotificationAsRead}>
@@ -47,24 +42,26 @@ export default async function NotificationsPage() {
                 <input type="hidden" name="redirectTo" value={destination} />
                 <button
                   type="submit"
-                  className={`w-full rounded-lg border p-4 text-left ${
-                    notification.is_read ? 'border-slate-200 bg-white' : 'border-blue-200 bg-blue-50'
+                  className={`w-full rounded-xl border p-4 text-left ${
+                    notification.is_read
+                      ? 'border-slate-200 bg-white'
+                      : 'border-accent/30 bg-accent/10'
                   }`}
                 >
-                  <p className="text-slate-800">{notification.message}</p>
-                  <div className="mt-2 flex items-center justify-between gap-3 text-xs text-slate-500">
+                  <p className="text-base text-ink">{notification.message}</p>
+                  <div className="mt-2 flex items-center justify-between gap-3 text-xs text-ink-muted">
                     <span>{new Date(notification.created_at).toLocaleString('id-ID')}</span>
-                    {!notification.is_read && <span className="rounded-full bg-blue-600 px-2 py-1 text-[10px] font-semibold text-white">Baru</span>}
+                    {!notification.is_read && <span className="rounded-full bg-accent px-2 py-1 text-[10px] font-semibold text-white">Baru</span>}
                   </div>
                 </button>
               </form>
             );
           })}
-          {!notifications.length && (
-            <p className="text-center text-slate-500">Belum ada notifikasi.</p>
+          {!list.length && (
+            <p className="text-center text-sm text-ink-muted">Belum ada notifikasi.</p>
           )}
         </div>
       </div>
-    </main>
+    </div>
   );
 }
