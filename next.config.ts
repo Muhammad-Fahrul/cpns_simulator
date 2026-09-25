@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     // `question-images` (<project-ref>.supabase.co/storage/v1/...).
     remotePatterns: [{ protocol: 'https', hostname: '**.supabase.co' }],
   },
+  experimental: {
+    // Bulk Figural mengirim CSV + ZIP (maks 50 MB) via Server Action.
+    serverActions: { bodySizeLimit: '64mb' },
+  },
 };
 
 export default nextConfig;

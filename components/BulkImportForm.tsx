@@ -176,8 +176,8 @@ export default function BulkImportForm({ categories }: Props) {
       {errorMessage && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{errorMessage}</p>}
 
       <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-        Soal Figural (TIU) belum didukung bulk import teks — gunakan form satuan karena butuh 1 gambar
-        stimulus + 5 gambar opsi. Hasil import tersimpan sebagai <strong>draft</strong>.
+        Soal Figural (TIU) wajib lewat bulk Figural (CSV+ZIP) di bawah atau form satuan karena
+        butuh 1 gambar stimulus + 5 gambar opsi. Hasil import tersimpan sebagai <strong>draft</strong>.
       </p>
 
       <button

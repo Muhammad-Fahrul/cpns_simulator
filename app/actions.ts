@@ -5,7 +5,11 @@ import { revalidatePath } from 'next/cache';
 
 import { createClient } from '@/lib/supabase/server';
 import { isSuperuser } from '@/lib/auth/roles';
-import { questionSubmissionSchema, optionLabels } from '@/lib/contributor/question-schema';
+import { questionSubmissionSchema, optionLabels, type QuestionSubmission } from '@/lib/contributor/question-schema';
+import {
+  FIGURAL_FILE_SLOTS,
+  type FiguralFileSlot,
+} from '@/lib/contributor/figural-bulk';
 import {
   figuralExtension,
   isFiguralQuestion,
@@ -1051,9 +1055,12 @@ export type BulkImportReport = {
 
 const MAX_BULK_IMPORT_ROWS = 100;
 
-export async function importBulkQuestions(input: {
-  items: unknown[];
-}): Promise<BulkImportReport> {
+type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
+
+async function requireBulkImporter(): Promise<{
+  supabase: SupabaseServerClient;
+  userId: string;
+}> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -1061,16 +1068,6 @@ export async function importBulkQuestions(input: {
 
   if (!user) {
     throw new Error('Anda harus login.');
-  }
-
-  assertRateLimit(user.id, 'question-bulk-import');
-
-  const items = Array.isArray(input?.items) ? input.items : [];
-  if (items.length === 0) {
-    throw new Error('Tidak ada baris valid untuk diimpor.');
-  }
-  if (items.length > MAX_BULK_IMPORT_ROWS) {
-    throw new Error(`Maksimal ${MAX_BULK_IMPORT_ROWS} soal per import.`);
   }
 
   const { data: profile, error: profileError } = await supabase
@@ -1083,8 +1080,7 @@ export async function importBulkQuestions(input: {
     throw new Error('Gagal memuat profil.');
   }
 
-  const superuser = isSuperuser(profile?.role);
-  if (!superuser) {
+  if (!isSuperuser(profile?.role)) {
     const { data: approvedApplication } = await supabase
       .from('contributor_applications')
       .select('id')
@@ -1096,13 +1092,89 @@ export async function importBulkQuestions(input: {
     }
   }
 
+  return { supabase, userId: user.id };
+}
+
+async function loadCategoryMap(supabase: SupabaseServerClient): Promise<Map<string, string>> {
   const { data: categories, error: categoryError } = await supabase
     .from('categories')
     .select('id, code');
   if (categoryError || !categories) {
     throw new Error('Gagal memuat kategori.');
   }
-  const categoryByCode = new Map(categories.map((c) => [String(c.code).toUpperCase(), c.id]));
+  return new Map(categories.map((c) => [String(c.code).toUpperCase(), c.id]));
+}
+
+async function insertDraftQuestionWithOptions(
+  supabase: SupabaseServerClient,
+  userId: string,
+  categoryId: string,
+  values: QuestionSubmission,
+): Promise<string> {
+  const { data: createdQuestion, error } = await supabase
+    .from('questions')
+    .insert({
+      category_id: categoryId,
+      subcategory: values.subcategory,
+      pertanyaan: values.pertanyaan,
+      konteks: values.konteks || null,
+      tingkat_kesulitan: 'tingkatKesulitan' in values ? values.tingkatKesulitan : null,
+      referensi: 'referensi' in values ? values.referensi || null : null,
+      pembahasan: values.pembahasan || null,
+      konteks_kompetensi: 'konteksKompetensi' in values ? values.konteksKompetensi || null : null,
+      contributor_id: userId,
+      status: 'draft',
+      submitted_at: null,
+    })
+    .select('id')
+    .single();
+
+  if (error || !createdQuestion) {
+    throw new Error(`Gagal menyimpan soal: ${error?.message ?? 'unknown error'}`);
+  }
+
+  const { error: optionsError } = await supabase.from('question_options').insert(
+    optionLabels.map((label, optionIndex) => ({
+      question_id: createdQuestion.id,
+      label,
+      urutan: optionIndex + 1,
+      teks: values[`option_${label}` as keyof typeof values],
+      is_kunci_jawaban:
+        values.type !== 'TKP' && values.kunciJawaban === label
+          ? true
+          : values.type === 'TKP'
+            ? null
+            : false,
+      indikator_kualitas:
+        values.type === 'TKP' ? values[`indikator_${label}` as keyof typeof values] : null,
+      skor: values.type === 'TKP' ? values[`skor_${label}` as keyof typeof values] : null,
+    })),
+  );
+
+  if (optionsError) {
+    await supabase.from('questions').delete().eq('id', createdQuestion.id);
+    throw new Error(`Gagal menyimpan pilihan soal: ${optionsError.message}`);
+  }
+
+  return createdQuestion.id;
+}
+
+export async function importBulkQuestions(input: {
+  items: unknown[];
+}): Promise<BulkImportReport> {
+  const { supabase, userId } = await requireBulkImporter();
+
+  assertRateLimit(userId, 'question-bulk-import');
+
+  const items = Array.isArray(input?.items) ? input.items : [];
+  if (items.length === 0) {
+    throw new Error('Tidak ada baris valid untuk diimpor.');
+  }
+  if (items.length > MAX_BULK_IMPORT_ROWS) {
+    throw new Error(`Maksimal ${MAX_BULK_IMPORT_ROWS} soal per import.`);
+  }
+
+  const categoryByCode = await loadCategoryMap(supabase);
 
   const report: BulkImportReport = { imported: 0, failed: [] };
 
@@ -1119,7 +1191,7 @@ export async function importBulkQuestions(input: {
     if (type === 'TIU' && String(raw.subcategory ?? '').trim().toLowerCase() === 'figural') {
       report.failed.push({
         index: rowNumber,
-        error: 'Soal Figural belum didukung bulk import teks.',
+        error: 'Soal Figural wajib lewat bulk Figural (CSV+ZIP) atau form satuan.',
       });
       continue;
     }
@@ -1132,62 +1204,145 @@ export async function importBulkQuestions(input: {
       });
       continue;
     }
+
+    try {
+      await insertDraftQuestionWithOptions(supabase, userId, categoryId, parsed.data);
+      report.imported += 1;
+    } catch (error) {
+      report.failed.push({
+        index: rowNumber,
+        error: error instanceof Error ? error.message : 'Gagal menyimpan soal.',
+      });
+    }
+  }
+
+  revalidatePath('/contributor/questions');
+  revalidatePath('/admin/review', 'page');
+  return report;
+}
+
+export async function importFiguralBulk(formData: FormData): Promise<BulkImportReport> {
+  const { supabase, userId } = await requireBulkImporter();
+
+  assertRateLimit(userId, 'question-figural-bulk-import');
+
+  let items: Array<Record<string, unknown>>;
+  try {
+    const parsedItems: unknown = JSON.parse(String(formData.get('items') ?? '[]'));
+    if (!Array.isArray(parsedItems)) throw new Error('invalid items');
+    items = parsedItems as Array<Record<string, unknown>>;
+  } catch {
+    throw new Error('Payload soal tidak valid.');
+  }
+
+  if (items.length === 0) {
+    throw new Error('Tidak ada baris valid untuk diimpor.');
+  }
+  if (items.length > MAX_BULK_IMPORT_ROWS) {
+    throw new Error(`Maksimal ${MAX_BULK_IMPORT_ROWS} soal per import.`);
+  }
+
+  const categoryByCode = await loadCategoryMap(supabase);
+  const report: BulkImportReport = { imported: 0, failed: [] };
+
+  for (const raw of items) {
+    const csvIndex = Number(raw.csvIndex) || 0;
+    const fail = (error: string) => report.failed.push({ index: csvIndex, error });
+
+    const type = String(raw.type ?? '').trim().toUpperCase();
+    const categoryId = categoryByCode.get(type);
+    if (type !== 'TIU' || !categoryId) {
+      fail('Bulk Figural khusus soal TIU.');
+      continue;
+    }
+    if (String(raw.subcategory ?? '').trim().toLowerCase() !== 'figural') {
+      fail('Bulk Figural khusus subkategori Figural — gunakan bulk CSV teks.');
+      continue;
+    }
+
+    const parsed = questionSubmissionSchema.safeParse({ ...(raw as object), type, categoryId });
+    if (!parsed.success) {
+      fail(parsed.error.issues[0]?.message ?? 'Data soal tidak valid.');
+      continue;
+    }
     const values = parsed.data;
 
-    const { data: createdQuestion, error } = await supabase
-      .from('questions')
-      .insert({
-        category_id: categoryId,
-        subcategory: values.subcategory,
-        pertanyaan: values.pertanyaan,
-        konteks: values.konteks || null,
-        tingkat_kesulitan: 'tingkatKesulitan' in values ? values.tingkatKesulitan : null,
-        referensi: 'referensi' in values ? values.referensi || null : null,
-        pembahasan: values.pembahasan || null,
-        konteks_kompetensi: 'konteksKompetensi' in values ? values.konteksKompetensi || null : null,
-        contributor_id: user.id,
-        status: 'draft',
-        submitted_at: null,
-      })
-      .select('id')
-      .single();
-
-    if (error || !createdQuestion) {
-      report.failed.push({
-        index: rowNumber,
-        error: `Gagal menyimpan soal: ${error?.message ?? 'unknown error'}`,
-      });
+    const fileRefs = (raw.files ?? {}) as Record<string, string>;
+    const missingSlots = FIGURAL_FILE_SLOTS.filter((slot) => !String(fileRefs[slot] ?? '').trim());
+    if (missingSlots.length > 0) {
+      fail(`Referensi file kosong untuk: ${missingSlots.join(', ')}.`);
       continue;
     }
 
-    const { error: optionsError } = await supabase.from('question_options').insert(
-      optionLabels.map((label, optionIndex) => ({
-        question_id: createdQuestion.id,
-        label,
-        urutan: optionIndex + 1,
-        teks: values[`option_${label}` as keyof typeof values],
-        is_kunci_jawaban:
-          values.type !== 'TKP' && values.kunciJawaban === label
-            ? true
-            : values.type === 'TKP'
-              ? null
-              : false,
-        indikator_kualitas:
-          values.type === 'TKP' ? values[`indikator_${label}` as keyof typeof values] : null,
-        skor: values.type === 'TKP' ? values[`skor_${label}` as keyof typeof values] : null,
-      })),
-    );
-
-    if (optionsError) {
-      await supabase.from('questions').delete().eq('id', createdQuestion.id);
-      report.failed.push({
-        index: rowNumber,
-        error: `Gagal menyimpan pilihan soal: ${optionsError.message}`,
-      });
+    let questionId: string;
+    try {
+      questionId = await insertDraftQuestionWithOptions(supabase, userId, categoryId, values);
+    } catch (error) {
+      fail(error instanceof Error ? error.message : 'Gagal menyimpan soal.');
       continue;
     }
 
-    report.imported += 1;
+    const uploadedPaths: string[] = [];
+    try {
+      const urls = {} as Record<FiguralFileSlot, string>;
+      for (const slot of FIGURAL_FILE_SLOTS) {
+        const label = slot === 'stimulus' ? 'stimulus' : `opsi ${slot}`;
+        const file = validateFiguralImage(formData.get(`img_${csvIndex}_${slot}`), label);
+        const path = `${userId}/${questionId}/${slot}.${figuralExtension(file.type)}`;
+        const { error: uploadError } = await supabase.storage
+          .from('question-images')
+          .upload(path, file, { contentType: file.type, upsert: false });
+        if (uploadError) {
+          throw new Error(`Gagal mengunggah gambar ${label}: ${uploadError.message}`);
+        }
+        uploadedPaths.push(path);
+        urls[slot] = supabase.storage.from('question-images').getPublicUrl(path).data.publicUrl;
+      }
+
+      const altText =
+        String(raw.stimulus_alt ?? '').trim() ||
+        ('imageAltText' in values ? values.imageAltText || null : null);
+
+      const { error: stimulusError } = await supabase
+        .from('questions')
+        .update({ image_url: urls.stimulus, image_alt_text: altText })
+        .eq('id', questionId);
+      if (stimulusError) {
+        throw new Error(`Gagal menyimpan gambar stimulus: ${stimulusError.message}`);
+      }
+
+      for (const label of optionLabels) {
+        const { error: optionError } = await supabase
+          .from('question_options')
+          .update({ image_url: urls[label] })
+          .eq('question_id', questionId)
+          .eq('label', label);
+        if (optionError) {
+          throw new Error(`Gagal menyimpan gambar opsi ${label}: ${optionError.message}`);
+        }
+      }
+
+      const { error: imagesError } = await supabase.from('question_images').insert([
+        { question_id: questionId, image_url: urls.stimulus, urutan: 1, label: 'Stimulus' },
+        ...optionLabels.map((label, optionIndex) => ({
+          question_id: questionId,
+          image_url: urls[label],
+          urutan: optionIndex + 2,
+          label: `Opsi ${label}`,
+        })),
+      ]);
+      if (imagesError) {
+        throw new Error(`Gagal menyimpan referensi gambar: ${imagesError.message}`);
+      }
+
+      report.imported += 1;
+    } catch (error) {
+      if (uploadedPaths.length > 0) {
+        await supabase.storage.from('question-images').remove(uploadedPaths);
+      }
+      await supabase.from('questions').delete().eq('id', questionId);
+      fail(error instanceof Error ? error.message : 'Gagal mengimpor baris Figural.');
+    }
   }
 
   revalidatePath('/contributor/questions');

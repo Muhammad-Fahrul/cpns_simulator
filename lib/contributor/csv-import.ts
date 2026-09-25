@@ -57,7 +57,7 @@ export function parseCsv(text: string): { headers: string[]; rows: string[][] } 
 }
 
 const FIGURAL_MESSAGE =
-  'Soal Figural belum didukung bulk import teks — gunakan form satuan (butuh 1 gambar stimulus + 5 gambar opsi).';
+  'Soal Figural wajib lewat bulk Figural (CSV+ZIP) di bawah atau form satuan (butuh 1 gambar stimulus + 5 gambar opsi).';
 
 export function validateBulkRows(
   headers: string[],
