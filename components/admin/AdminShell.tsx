@@ -15,7 +15,8 @@ export type AdminIconName =
   | 'dashboard'
   | 'add'
   | 'upload'
-  | 'access';
+  | 'access'
+  | 'inbox';
 
 export type AdminNavItem = {
   href: string;
@@ -107,6 +108,15 @@ function NavAccessIcon() {
   );
 }
 
+function NavInboxIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+    </svg>
+  );
+}
+
 function GraduationCapIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -145,6 +155,25 @@ function ExpandIcon() {
   );
 }
 
+function MenuIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <line x1="4" y1="7" x2="20" y2="7" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="17" x2="20" y2="17" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <line x1="6" y1="6" x2="18" y2="18" />
+      <line x1="18" y1="6" x2="6" y2="18" />
+    </svg>
+  );
+}
+
 export const NAV_ICONS: Record<AdminIconName, () => ReactNode> = {
   overview: NavOverviewIcon,
   users: NavUsersIcon,
@@ -154,6 +183,7 @@ export const NAV_ICONS: Record<AdminIconName, () => ReactNode> = {
   add: NavAddIcon,
   upload: NavUploadIcon,
   access: NavAccessIcon,
+  inbox: NavInboxIcon,
 };
 
 function NavItemIcon({ name, className }: { name: AdminIconName; className?: string }) {
@@ -177,6 +207,7 @@ export function AdminShell({
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [profilePos, setProfilePos] = useState<{
     left: number;
     bottom: number;
@@ -224,28 +255,67 @@ export function AdminShell({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showProfile]);
 
+  // Menu mobile ditutup saat item diklik (lihat onClick tiap Link),
+  // via Escape, dan via backdrop — lihat efek di bawah.
+  // Kunci scroll body + Escape saat overlay mobile terbuka.
+  useEffect(() => {
+    if (!mobileOpen) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
+
   return (
-    <div className="min-h-screen bg-canvas lg:flex">
+    <div className="flex min-h-screen bg-canvas">
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="Tutup menu navigasi"
+          onClick={() => setMobileOpen(false)}
+          className="fixed inset-0 z-30 cursor-default bg-black/50 lg:hidden"
+        />
+      )}
       <aside
         id="admin-sidebar"
-        className={`hidden shrink-0 transition-[width] duration-200 lg:block ${
-          collapsed ? 'w-16' : 'w-64'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 w-full transition-transform duration-200 sm:max-w-xs lg:static lg:z-auto lg:shrink-0 lg:transition-[width] ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        } lg:translate-x-0 ${collapsed ? 'lg:w-16' : 'lg:w-64'}`}
       >
-        <div className="sticky top-0 flex h-screen flex-col gap-6 overflow-hidden bg-surface-dark p-4 text-white">
+        <div className="flex h-full flex-col gap-6 overflow-hidden bg-surface-dark p-4 text-white lg:sticky lg:top-0 lg:h-screen">
           <div
-            className={`flex items-center gap-2 px-2 ${collapsed ? 'justify-center' : 'justify-between'}`}
+            className="flex items-center justify-between gap-2 px-2"
           >
-            {!collapsed && (
-              <span
-                role="img"
-                aria-label="CPNS Simulator"
-                title="CPNS Simulator"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white"
-              >
-                <GraduationCapIcon />
-              </span>
-            )}
+            <span
+              role="img"
+              aria-label="CPNS Simulator"
+              title="CPNS Simulator"
+              className={`h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white ${
+                collapsed ? 'hidden max-lg:flex' : 'flex'
+              }`}
+            >
+              <GraduationCapIcon />
+            </span>
+            <span className="text-sm font-bold text-white lg:hidden">Menu navigasi</span>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Tutup menu navigasi"
+              title="Tutup menu navigasi"
+              className="inline-flex shrink-0 items-center justify-center rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
+            >
+              <CloseIcon />
+            </button>
             <button
               type="button"
               onClick={toggle}
@@ -253,7 +323,7 @@ export function AdminShell({
               aria-controls="admin-sidebar"
               aria-label={collapsed ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'}
               title={collapsed ? 'Tampilkan sidebar' : 'Sembunyikan sidebar'}
-              className="inline-flex shrink-0 items-center justify-center rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="hidden shrink-0 items-center justify-center rounded-full p-2 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:inline-flex"
             >
               {collapsed ? <ExpandIcon /> : <CollapseIcon />}
             </button>
@@ -265,36 +335,40 @@ export function AdminShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={() => setMobileOpen(false)}
                   aria-label={item.label}
                   title={collapsed ? item.label : undefined}
                   aria-current={isActive ? 'page' : undefined}
                   className={`relative flex items-center gap-3 rounded-xl px-2 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    collapsed ? 'justify-center px-0' : ''
+                    collapsed
+                      ? 'justify-center px-0 max-lg:justify-start max-lg:px-2'
+                      : ''
                   } ${isActive ? 'text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'} ${
                     collapsed && isActive
-                      ? 'after:absolute after:bottom-1 after:left-1/2 after:h-0.5 after:w-8 after:-translate-x-1/2 after:rounded-full after:bg-accent'
+                      ? 'after:absolute after:bottom-1 after:left-1/2 after:h-0.5 after:w-8 after:-translate-x-1/2 after:rounded-full after:bg-accent max-lg:after:hidden'
                       : ''
                   }`}
                 >
                   <NavItemIcon name={item.icon} />
-                  {!collapsed && (
-                    <span className="relative whitespace-nowrap">
-                      {item.label}
-                      {isActive && (
-                        <span
-                          aria-hidden
-                          className="absolute -bottom-0.5 left-0 h-0.5 w-8 rounded-full bg-accent"
-                        />
-                      )}
-                    </span>
-                  )}
+                  <span
+                    className={`relative whitespace-nowrap ${collapsed ? 'hidden max-lg:inline' : ''}`}
+                  >
+                    {item.label}
+                    {isActive && (
+                      <span
+                        aria-hidden
+                        className="absolute -bottom-0.5 left-0 h-0.5 w-8 rounded-full bg-accent"
+                      />
+                    )}
+                  </span>
                 </Link>
               );
             })}
           </nav>
           <div className="mt-auto">
-            {!collapsed ? (
-              <div className="flex items-center gap-2 px-2">
+            <div
+              className={`items-center gap-2 px-2 ${collapsed ? 'hidden max-lg:flex' : 'flex'}`}
+            >
                 <span
                   aria-hidden
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white"
@@ -318,8 +392,9 @@ export function AdminShell({
                   </button>
                 </form>
               </div>
-            ) : (
-              <div className="relative flex justify-center">
+            <div
+              className={`relative justify-center ${collapsed ? 'flex max-lg:hidden' : 'hidden'}`}
+            >
                 <button
                   ref={avatarRef}
                   type="button"
@@ -365,44 +440,27 @@ export function AdminShell({
                   </>
                 )}
               </div>
-            )}
           </div>
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
         <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <p className="text-sm font-bold text-ink">{activeItem?.label ?? 'Admin'}</p>
-            <nav
-              aria-label="Navigasi admin"
-              className="flex gap-1 overflow-x-auto lg:hidden"
+          <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-expanded={mobileOpen}
+              aria-controls="admin-sidebar"
+              aria-label="Buka menu navigasi"
+              title="Buka menu navigasi"
+              className="inline-flex shrink-0 items-center justify-center rounded-full p-2 text-ink transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
             >
-              {navItems.map((item) => {
-                const isActive = isActiveItem(item);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition hover:bg-slate-100 hover:text-ink ${
-                      isActive ? 'text-ink' : 'text-slate-600'
-                    }`}
-                  >
-                    <NavItemIcon name={item.icon} className="[&>svg]:h-4 [&>svg]:w-4" />
-                    <span className="relative whitespace-nowrap">
-                      {item.label}
-                      {isActive && (
-                        <span
-                          aria-hidden
-                          className="absolute -bottom-0.5 left-0 h-0.5 w-8 rounded-full bg-accent"
-                        />
-                      )}
-                    </span>
-                  </Link>
-                );
-              })}
-            </nav>
+              <MenuIcon />
+            </button>
+            <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink">
+              {activeItem?.label ?? 'Admin'}
+            </p>
             <div className="ml-auto flex shrink-0 items-center gap-2 lg:hidden">
               <form action={logout}>
                 <Button type="submit" variant="secondary" size="sm">

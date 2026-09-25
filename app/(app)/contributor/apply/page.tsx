@@ -62,7 +62,7 @@ export default async function ApplyContributorPage({ searchParams }: ApplyPagePr
                   Anda sudah menjadi contributor approved.
                 </p>
                 <Link
-                  href="/contributor"
+                  href="/"
                   className="mt-5 inline-block rounded-full bg-ink px-5 py-3 font-medium text-white"
                 >
                   Buka dashboard →
