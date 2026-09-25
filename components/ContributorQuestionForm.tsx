@@ -43,7 +43,17 @@ export default function ContributorQuestionForm({ categories }: Props) {
     if (isTiuFigural) {
       const image = data.get('image');
       if (!(image instanceof File) || image.size === 0) {
-        setErrorMessage('Gambar wajib diunggah untuk subkategori Figural.');
+        setErrorMessage('Gambar stimulus wajib diunggah untuk soal Figural.');
+        return false;
+      }
+      const missingOption = optionLabels.find((label) => {
+        const optionImage = data.get(`option_image_${label}`);
+        return !(optionImage instanceof File) || optionImage.size === 0;
+      });
+      if (missingOption) {
+        setErrorMessage(
+          `Gambar opsi ${missingOption} wajib diunggah untuk soal Figural (1 stimulus + 5 opsi).`,
+        );
         return false;
       }
     }
@@ -114,9 +124,26 @@ export default function ContributorQuestionForm({ categories }: Props) {
       {type === 'TIU' && (
         <>
           <label className="block">
-            <span className="text-sm font-medium">Gambar utama {isTiuFigural ? '(wajib)' : '(opsional)'}</span>
+            <span className="text-sm font-medium">Gambar stimulus {isTiuFigural ? '(wajib)' : '(opsional)'}</span>
             <input name="image" type="file" accept="image/png,image/jpeg,image/webp" className="mt-1 w-full rounded-lg border p-3" />
           </label>
+          {isTiuFigural && (
+            <fieldset className="rounded-lg border p-4">
+              <legend className="px-2 text-sm font-medium">Gambar tiap opsi (wajib)</legend>
+              <div className="space-y-3">
+                {optionLabels.map((label) => (
+                  <label key={label} className="block">
+                    <span className="text-sm font-medium">Gambar opsi {label}</span>
+                    <input name={`option_image_${label}`} type="file" accept="image/png,image/jpeg,image/webp" className="mt-1 w-full rounded-lg border p-3" />
+                  </label>
+                ))}
+              </div>
+              <p className="mt-3 text-sm text-slate-600">
+                Soal Figural wajib 1 gambar stimulus + 5 gambar opsi. Teks opsi tetap wajib diisi
+                sebagai label.
+              </p>
+            </fieldset>
+          )}
           <label className="block">
             <span className="text-sm font-medium">Alt text gambar</span>
             <input name="imageAltText" className="mt-1 w-full rounded-lg border p-3" />

@@ -13,23 +13,27 @@ const questions = [
   {
     id: 'q1',
     pertanyaan: 'Ibukota Indonesia?',
+    image_url: null,
+    image_alt_text: null,
     question_options: [
-      { id: 'a1', label: 'A' as const, teks: 'Jakarta' },
-      { id: 'b1', label: 'B' as const, teks: 'Bandung' },
-      { id: 'c1', label: 'C' as const, teks: 'Surabaya' },
-      { id: 'd1', label: 'D' as const, teks: 'Medan' },
-      { id: 'e1', label: 'E' as const, teks: 'Makassar' },
+      { id: 'a1', label: 'A' as const, teks: 'Jakarta', image_url: null },
+      { id: 'b1', label: 'B' as const, teks: 'Bandung', image_url: null },
+      { id: 'c1', label: 'C' as const, teks: 'Surabaya', image_url: null },
+      { id: 'd1', label: 'D' as const, teks: 'Medan', image_url: null },
+      { id: 'e1', label: 'E' as const, teks: 'Makassar', image_url: null },
     ],
   },
   {
     id: 'q2',
     pertanyaan: '2 + 2 = ?',
+    image_url: null,
+    image_alt_text: null,
     question_options: [
-      { id: 'a2', label: 'A' as const, teks: '3' },
-      { id: 'b2', label: 'B' as const, teks: '4' },
-      { id: 'c2', label: 'C' as const, teks: '5' },
-      { id: 'd2', label: 'D' as const, teks: '6' },
-      { id: 'e2', label: 'E' as const, teks: '7' },
+      { id: 'a2', label: 'A' as const, teks: '3', image_url: null },
+      { id: 'b2', label: 'B' as const, teks: '4', image_url: null },
+      { id: 'c2', label: 'C' as const, teks: '5', image_url: null },
+      { id: 'd2', label: 'D' as const, teks: '6', image_url: null },
+      { id: 'e2', label: 'E' as const, teks: '7', image_url: null },
     ],
   },
 ];
@@ -84,4 +88,40 @@ describe('QuizQuestionForm', () => {
     expect(await screen.findByText('Gagal menyimpan')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit jawaban' })).toBeEnabled();
   });
+
+  it('renders figural stimulus and option images with mandatory text', async () => {
+    const user = userEvent.setup({ delay: null });
+    render(
+      <QuizQuestionForm
+        categoryCode="TIU"
+        clusterOwnerId="public"
+        questions={[
+          {
+            id: 'qf',
+            pertanyaan: 'Pilih gambar yang berbeda.',
+            image_url: 'https://example.test/stimulus.jpg',
+            image_alt_text: 'Stimulus figural',
+            question_options: (['A', 'B', 'C', 'D', 'E'] as const).map((label) => ({
+              id: `o-${label}`,
+              label,
+              teks: `Pola ${label}`,
+              image_url: `https://example.test/opsi-${label}.jpg`,
+            })),
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByAltText('Stimulus figural')).toBeInTheDocument();
+    expect(screen.getByAltText('Gambar opsi A')).toBeInTheDocument();
+    expect(screen.getByText('Pola A')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^C\./ }));
+    await user.click(screen.getByRole('button', { name: 'Submit jawaban' }));
+
+    expect(mockSubmitAttempt).toHaveBeenCalledWith({
+      categoryCode: 'TIU',
+      clusterOwnerId: 'public',
+      answers: [{ questionId: 'qf', selectedOptionId: 'o-C' }],
+    });
+  }, 15000);
 });

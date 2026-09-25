@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 
 import { submitAttempt } from '@/app/actions';
@@ -7,10 +8,13 @@ import { submitAttempt } from '@/app/actions';
 type QuizQuestion = {
   id: string;
   pertanyaan: string;
+  image_url: string | null;
+  image_alt_text: string | null;
   question_options: Array<{
     id: string;
     label: 'A' | 'B' | 'C' | 'D' | 'E';
     teks: string;
+    image_url: string | null;
   }>;
 };
 
@@ -81,6 +85,19 @@ export default function QuizQuestionForm({
       <h2 className="text-xl font-semibold leading-relaxed text-slate-900">
         {currentQuestion.pertanyaan}
       </h2>
+      {currentQuestion.image_url && (
+        <figure className="mt-4 overflow-hidden rounded-lg border border-slate-200">
+          <div className="relative aspect-video w-full bg-slate-100">
+            <Image
+              src={currentQuestion.image_url}
+              alt={currentQuestion.image_alt_text ?? 'Gambar soal'}
+              fill
+              sizes="(min-width: 768px) 672px, 100vw"
+              className="object-contain"
+            />
+          </div>
+        </figure>
+      )}
       <div className="mt-6 space-y-3">
         {currentQuestion.question_options.map((option) => {
           const isSelected = answers[currentQuestion.id] === option.id;
@@ -97,7 +114,20 @@ export default function QuizQuestionForm({
               }`}
             >
               <span className="font-semibold text-blue-700">{option.label}.</span>
-              <span className="text-slate-700">{option.teks}</span>
+              <span className="min-w-0 flex-1">
+                {option.image_url && (
+                  <span className="relative mb-2 block aspect-video w-full overflow-hidden rounded-md bg-slate-100">
+                    <Image
+                      src={option.image_url}
+                      alt={`Gambar opsi ${option.label}`}
+                      fill
+                      sizes="(min-width: 768px) 600px, 100vw"
+                      className="object-contain"
+                    />
+                  </span>
+                )}
+                <span className="text-slate-700">{option.teks}</span>
+              </span>
             </button>
           );
         })}

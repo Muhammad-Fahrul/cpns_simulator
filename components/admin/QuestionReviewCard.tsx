@@ -9,6 +9,7 @@ export type ReviewQuestionOption = {
   id: string;
   label: string | null;
   teks: string | null;
+  image_url: string | null;
   is_kunci_jawaban: boolean | null;
   indikator_kualitas: string | null;
   skor: number | null;
@@ -160,8 +161,20 @@ export function QuestionReviewCard({ question, contributorName }: QuestionReview
                   : scoreClassDefault
             }`}
           >
-            <span>
+            <span className="min-w-0 flex-1">
               <strong>{option.label}. </strong>
+              {option.image_url && (
+                <span className="relative my-2 block aspect-video w-full overflow-hidden rounded-md bg-slate-100">
+                  <Image
+                    src={option.image_url}
+                    alt={`Gambar opsi ${option.label ?? ''}`}
+                    fill
+                    sizes="(min-width: 1024px) 33vw, 100vw"
+                    loading="lazy"
+                    className="object-contain"
+                  />
+                </span>
+              )}
               {option.teks}
               {isTkp && option.indikator_kualitas && (
                 <span className="ml-2 text-xs opacity-80">({option.indikator_kualitas})</span>

@@ -4,7 +4,9 @@
 -- is_kunci_jawaban/indikator_kualitas/skor/panduan_skor dan pembahasan bisa
 -- di-dump via REST oleh user login mana pun.
 -- Keadaan benar: tanpa SELECT table-level di question_options; SELECT kolom
--- question_options hanya (id, question_id, label, urutan, teks); kolom
+-- question_options hanya (id, question_id, label, urutan, teks) ditambah
+-- image_url sejak issue #67 (gambar opsi Figural — non-sensitif, sejajar
+-- questions.image_url yang sudah terbuka sejak 021); kolom
 -- questions.pembahasan tanpa grant SELECT ke anon/authenticated.
 --
 -- Blok terakhir adalah anti-vakum: dalam transaksi yang di-rollback, grant
@@ -33,8 +35,11 @@ BEGIN
     AND grantee = 'authenticated'
     AND privilege_type = 'SELECT';
 
-  IF option_cols <> ARRAY['id', 'label', 'question_id', 'teks', 'urutan'] THEN
-    RAISE EXCEPTION 'REGRESI #50: kolom SELECT question_options = %, harusnya {id,label,question_id,teks,urutan}', option_cols;
+  -- Daftar eksplisit (bukan NOT IN daftar-hitam) agar kolom sensitif baru
+  -- di masa depan langsung menggagalkan uji ini; image_url masuk daftar
+  -- karena sengaja dibuka sejak #67 (lihat komentar header).
+  IF option_cols <> ARRAY['id', 'image_url', 'label', 'question_id', 'teks', 'urutan'] THEN
+    RAISE EXCEPTION 'REGRESI #50: kolom SELECT question_options = %, harusnya {id,image_url,label,question_id,teks,urutan}', option_cols;
   END IF;
 
   IF EXISTS (
