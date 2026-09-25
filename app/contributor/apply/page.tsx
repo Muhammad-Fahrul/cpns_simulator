@@ -32,8 +32,8 @@ export default async function ApplyContributorPage({ searchParams }: ApplyPagePr
   }
 
   return (
-    <main className="bg-canvas px-6 py-10">
-      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-8">
+    <div className="space-y-6">
+      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
         <h1 className="text-[40px] font-bold leading-tight text-ink">Daftar kontributor</h1>
         <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
           Kontributor yang disetujui dapat menambah dan mengimpor soal latihan.
@@ -62,10 +62,10 @@ export default async function ApplyContributorPage({ searchParams }: ApplyPagePr
                   Anda sudah menjadi contributor approved.
                 </p>
                 <Link
-                  href="/contributor/questions"
+                  href="/contributor"
                   className="mt-5 inline-block rounded-full bg-ink px-5 py-3 font-medium text-white"
                 >
-                  Buka soal saya →
+                  Buka dashboard →
                 </Link>
               </div>
             ) : (
@@ -107,6 +107,6 @@ export default async function ApplyContributorPage({ searchParams }: ApplyPagePr
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }

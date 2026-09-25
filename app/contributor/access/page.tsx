@@ -48,8 +48,8 @@ export default async function ContributorAccessPage() {
   );
 
   return (
-    <main className="bg-canvas px-6 py-10">
-      <div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-8">
+    <div className="space-y-6">
+      <div className="rounded-xl border border-slate-200 bg-white p-5">
         <h1 className="text-[40px] font-bold leading-tight text-ink">Kelola akses soal</h1>
         <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
           Minta akses cluster user lain, atau setujui dan cabut akses ke cluster soal Anda.
@@ -149,6 +149,6 @@ export default async function ContributorAccessPage() {
           )}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

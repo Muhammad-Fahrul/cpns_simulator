@@ -7,12 +7,22 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { logout } from '@/app/actions';
 import { Button } from '@/components/ui/Button';
 
-export type AdminIconName = 'overview' | 'users' | 'review' | 'contributor';
+export type AdminIconName =
+  | 'overview'
+  | 'users'
+  | 'review'
+  | 'contributor'
+  | 'dashboard'
+  | 'add'
+  | 'upload'
+  | 'access';
 
 export type AdminNavItem = {
   href: string;
   label: string;
   icon: AdminIconName;
+  /** Bila true, hanya path persis yang aktif (untuk item root seperti /admin). */
+  exact?: boolean;
 };
 
 function NavOverviewIcon() {
@@ -52,6 +62,47 @@ function NavContributorIcon() {
       <circle cx="9" cy="7" r="4" />
       <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function NavDashboardIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <line x1="3" y1="9" x2="21" y2="9" />
+      <line x1="9" y1="21" x2="9" y2="9" />
+    </svg>
+  );
+}
+
+function NavAddIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="12" r="9" />
+      <line x1="12" y1="8" x2="12" y2="16" />
+      <line x1="8" y1="12" x2="16" y2="12" />
+    </svg>
+  );
+}
+
+function NavUploadIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
+    </svg>
+  );
+}
+
+function NavAccessIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="8" cy="15" r="4" />
+      <path d="m10.85 12.15 8.5-8.5" />
+      <path d="m18 5 2 2" />
+      <path d="m15 8 2 2" />
     </svg>
   );
 }
@@ -99,6 +150,10 @@ export const NAV_ICONS: Record<AdminIconName, () => ReactNode> = {
   users: NavUsersIcon,
   review: NavReviewIcon,
   contributor: NavContributorIcon,
+  dashboard: NavDashboardIcon,
+  add: NavAddIcon,
+  upload: NavUploadIcon,
+  access: NavAccessIcon,
 };
 
 function NavItemIcon({ name, className }: { name: AdminIconName; className?: string }) {
@@ -113,10 +168,12 @@ function NavItemIcon({ name, className }: { name: AdminIconName; className?: str
 export function AdminShell({
   navItems,
   userName,
+  roleLabel,
   children,
 }: {
   navItems: AdminNavItem[];
   userName: string | null;
+  roleLabel?: string;
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -128,14 +185,16 @@ export function AdminShell({
   const avatarRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const toggle = () => setCollapsed((value) => !value);
-  // Exact match, or nested route under a non-root item
-  // (e.g. /admin/review/[id] highlights Review Soal, but everything
-  // stays under Overview only on exact /admin).
-  const isActiveItem = (href: string) =>
-    pathname === href || (href !== '/admin' && pathname.startsWith(`${href}/`));
+  // Exact match, atau route bersarang di bawah item non-root
+  // (mis. /admin/review/[id] menyorot Review Soal, tapi semua halaman
+  // tetap di Overview hanya bila persis di /admin).
+  const isActiveItem = (item: AdminNavItem) =>
+    pathname === item.href ||
+    (!item.exact && item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
   const activeItem =
     navItems.find((item) => pathname === item.href) ??
-    navItems.find((item) => item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
+    navItems.find((item) => isActiveItem(item));
+  const displayRole = roleLabel ?? 'Superuser';
   const initial = userName?.trim()?.[0]?.toUpperCase() ?? '?';
 
   const openProfile = () => {
@@ -201,7 +260,7 @@ export function AdminShell({
           </div>
           <nav aria-label="Navigasi admin" className="flex flex-col gap-1">
             {navItems.map((item) => {
-              const isActive = isActiveItem(item.href);
+              const isActive = isActiveItem(item);
               return (
                 <Link
                   key={item.href}
@@ -246,7 +305,7 @@ export function AdminShell({
                   <span className="block truncate text-sm font-semibold text-white">
                     {userName ?? 'Superuser'}
                   </span>
-                  <span className="block text-xs text-slate-400">Superuser</span>
+                  <span className="block text-xs text-slate-400">{displayRole}</span>
                 </span>
                 <form action={logout}>
                   <button
@@ -267,7 +326,7 @@ export function AdminShell({
                   onClick={() => (showProfile ? closeProfile() : openProfile())}
                   aria-expanded={showProfile}
                   aria-haspopup="menu"
-                  aria-label="Menu profil superuser"
+                  aria-label={`Menu profil ${displayRole.toLowerCase()}`}
                   title={userName ?? 'Superuser'}
                   className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
@@ -283,14 +342,14 @@ export function AdminShell({
                     />
                     <div
                       role="menu"
-                      aria-label="Profil superuser"
+                      aria-label={`Profil ${displayRole.toLowerCase()}`}
                       className="fixed z-50 w-52 rounded-xl border border-slate-700 bg-slate-800 p-3 text-white shadow-xl"
                       style={{ left: profilePos.left, bottom: profilePos.bottom }}
                     >
                       <p className="truncate text-sm font-semibold">
                         {userName ?? 'Superuser'}
                       </p>
-                      <p className="text-xs text-slate-400">Superuser</p>
+                      <p className="text-xs text-slate-400">{displayRole}</p>
                       <form action={logout} className="mt-2">
                         <button
                           type="submit"
@@ -320,7 +379,7 @@ export function AdminShell({
               className="flex gap-1 overflow-x-auto lg:hidden"
             >
               {navItems.map((item) => {
-                const isActive = isActiveItem(item.href);
+                const isActive = isActiveItem(item);
                 return (
                   <Link
                     key={item.href}

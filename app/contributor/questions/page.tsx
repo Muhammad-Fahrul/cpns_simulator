@@ -45,8 +45,8 @@ export default async function ContributorQuestionsPage({ searchParams }: Contrib
   const pendingCount = questionList.filter((q) => q.status === 'pending_review').length;
 
   return (
-    <main className="bg-canvas px-6 py-10">
-      <div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-8">
+    <div className="space-y-6">
+      <div className="rounded-xl border border-slate-200 bg-white p-5">
         <p className="text-sm text-ink-muted">
           {questionList.length} soal, {draftCount} draft, {pendingCount} menunggu review        </p>
         <h1 className="mt-2 text-[40px] font-bold leading-tight text-ink">Soal saya</h1>
@@ -69,6 +69,6 @@ export default async function ContributorQuestionsPage({ searchParams }: Contrib
           <ContributorQuestionSubmitList questions={questionList} />
         </div>
       </div>
-    </main>
+    </div>
   );
 }
