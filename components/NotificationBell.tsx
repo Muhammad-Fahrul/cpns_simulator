@@ -52,7 +52,7 @@ export default function NotificationBell() {
         type="button"
         aria-label="Notifikasi"
         onClick={() => setOpen((current) => !current)}
-        className="relative inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white p-2 text-slate-700 transition hover:border-blue-400 hover:text-blue-700"
+        className="relative inline-flex items-center justify-center rounded-full border border-slate-300 bg-white p-2 text-slate-700 transition hover:border-ink hover:text-ink"
       >
         <span aria-hidden="true">🔔</span>
         {!isLoading && unreadCount > 0 && (
@@ -66,7 +66,7 @@ export default function NotificationBell() {
         <div className="absolute right-0 z-20 mt-3 w-80 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-semibold text-slate-800">Notifikasi</p>
-            <Link href="/notifications" className="text-xs font-medium text-blue-600 hover:underline">
+            <Link href="/notifications" className="text-xs font-medium text-accent hover:underline">
               Lihat semua
             </Link>
           </div>
@@ -87,7 +87,7 @@ export default function NotificationBell() {
                     className={`w-full rounded-lg border p-3 text-left transition ${
                       notification.is_read
                         ? 'border-slate-200 bg-white text-slate-600'
-                        : 'border-blue-200 bg-blue-50 text-slate-800'
+                        : 'border-accent/30 bg-accent/10 text-slate-800'
                     }`}
                   >
                     <p className="text-sm font-medium">{notification.message}</p>

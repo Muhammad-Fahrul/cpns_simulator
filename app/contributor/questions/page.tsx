@@ -1,7 +1,5 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { logout } from '@/app/actions';
 import ContributorQuestionSubmitList from '@/components/ContributorQuestionSubmitList';
 import { createClient } from '@/lib/supabase/server';
 
@@ -42,32 +40,19 @@ export default async function ContributorQuestionsPage({ searchParams }: Contrib
     throw new Error(`Gagal memuat soal: ${error.message}`);
   }
 
+  const questionList = questions ?? [];
+  const draftCount = questionList.filter((q) => q.status === 'draft').length;
+  const pendingCount = questionList.filter((q) => q.status === 'pending_review').length;
+
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10">
-      <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-blue-600">Contributor</p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">Soal saya</h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Tambah soal sebagai draft, pilih yang siap, lalu ajukan untuk direview superuser.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/contributor/questions/new" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-              Tambah soal
-            </Link>
-            <Link href="/contributor/questions/import" className="rounded-lg border px-4 py-2 text-sm">
-              Import CSV
-            </Link>
-            <Link href="/contributor/access" className="rounded-lg border px-4 py-2 text-sm">
-              Kelola akses
-            </Link>
-            <form action={logout}>
-              <button type="submit" className="rounded-lg border px-4 py-2 text-sm">Logout</button>
-            </form>
-          </div>
-        </div>
+    <main className="bg-canvas px-6 py-10">
+      <div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-8">
+        <p className="text-sm text-ink-muted">
+          {questionList.length} soal, {draftCount} draft, {pendingCount} menunggu review        </p>
+        <h1 className="mt-2 text-[40px] font-bold leading-tight text-ink">Soal saya</h1>
+        <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
+          Tambah soal sebagai draft, pilih yang siap, lalu ajukan untuk direview superuser.
+        </p>
 
         {saved === '1' && (
           <p className="mt-6 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800">
@@ -81,7 +66,7 @@ export default async function ContributorQuestionsPage({ searchParams }: Contrib
         )}
 
         <div className="mt-6">
-          <ContributorQuestionSubmitList questions={questions ?? []} />
+          <ContributorQuestionSubmitList questions={questionList} />
         </div>
       </div>
     </main>

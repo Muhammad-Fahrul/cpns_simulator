@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import {
@@ -6,7 +5,6 @@ import {
   rejectQuestionAccess,
   revokeQuestionAccess,
   requestQuestionAccess,
-  logout,
 } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
 
@@ -50,32 +48,15 @@ export default async function ContributorAccessPage() {
   );
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10">
-      <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 shadow-sm">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
-              Contributor
-            </p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">Kelola akses soal</h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Minta akses cluster user lain, atau setujui dan cabut akses ke cluster soal Anda.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Link href="/" className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
-              Beranda
-            </Link>
-            <form action={logout}>
-              <button type="submit" className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
-                Logout
-              </button>
-            </form>
-          </div>
-        </div>
+    <main className="bg-canvas px-6 py-10">
+      <div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-8">
+        <h1 className="text-[40px] font-bold leading-tight text-ink">Kelola akses soal</h1>
+        <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
+          Minta akses cluster user lain, atau setujui dan cabut akses ke cluster soal Anda.
+        </p>
 
         <div className="mt-8 space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">Minta akses cluster user lain</h2>
+          <h2 className="text-[28px] font-bold leading-tight text-ink">Minta akses cluster user lain</h2>
           {(clusters ?? []).map((cluster) => {
             const key = `${cluster.owner_id}:${cluster.category_id}`;
             const status = outgoingByCluster.get(key);
@@ -83,17 +64,19 @@ export default async function ContributorAccessPage() {
               <article key={`${cluster.owner_id}-${cluster.category_id}`} className="rounded-xl border border-slate-200 p-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="font-semibold">{cluster.owner_name} · {cluster.category_code}</p>
-                    <p className="text-sm text-slate-500">{cluster.question_count} soal · {status ?? 'Belum diminta'}</p>
+                    <p className="font-semibold text-ink">{cluster.owner_name}</p>
+                    <p className="text-sm text-ink-muted">{cluster.category_code}</p>
+                    <p className="text-sm text-ink-muted">{cluster.question_count} soal</p>
+                    <p className="text-sm text-ink-muted">Status: {status ?? 'Belum diminta'}</p>
                   </div>
                   <form action={requestQuestionAccess}>
                     <input type="hidden" name="ownerId" value={cluster.owner_id ?? ''} />
                     <input type="hidden" name="categoryId" value={cluster.category_id} />
-                    <button
-                      type="submit"
-                      disabled={status === 'pending' || status === 'approved'}
-                      className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
-                    >
+                      <button
+                        type="submit"
+                        disabled={status === 'pending' || status === 'approved'}
+                        className="rounded-full border border-ink px-4 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                      >
                       {status === 'approved' ? 'Sudah disetujui' : status === 'pending' ? 'Menunggu' : 'Minta akses'}
                     </button>
                   </form>
@@ -101,7 +84,7 @@ export default async function ContributorAccessPage() {
               </article>
             );
           })}
-          <h2 className="pt-6 text-xl font-bold text-slate-900">Permintaan ke cluster saya</h2>
+          <h2 className="pt-6 text-[28px] font-bold leading-tight text-ink">Permintaan ke cluster saya</h2>
           {requests?.map((request) => {
             const category = Array.isArray(request.categories)
               ? request.categories[0]
@@ -136,13 +119,13 @@ export default async function ContributorAccessPage() {
                   <div className="mt-4 flex flex-wrap gap-2">
                     <form action={approveQuestionAccess}>
                       <input type="hidden" name="requestId" value={request.id} />
-                      <button type="submit" className="rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white">
+                      <button type="submit" className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-medium text-white">
                         Setujui
                       </button>
                     </form>
                     <form action={rejectQuestionAccess}>
                       <input type="hidden" name="requestId" value={request.id} />
-                      <button type="submit" className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white">
+                      <button type="submit" className="rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white">
                         Tolak
                       </button>
                     </form>
@@ -151,9 +134,9 @@ export default async function ContributorAccessPage() {
                 {request.status === 'approved' && (
                   <form action={revokeQuestionAccess} className="mt-4">
                     <input type="hidden" name="requestId" value={request.id} />
-                    <button type="submit" className="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700">
-                      Cabut akses
-                    </button>
+                      <button type="submit" className="rounded-full border border-red-300 px-4 py-2 text-sm font-medium text-red-700">
+                        Cabut akses
+                      </button>
                   </form>
                 )}
               </article>

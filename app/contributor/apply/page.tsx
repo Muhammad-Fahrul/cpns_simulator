@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { applyAsContributor, logout } from '@/app/actions';
+import { applyAsContributor } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
 
 type ApplyPageProps = {
@@ -32,21 +32,12 @@ export default async function ApplyContributorPage({ searchParams }: ApplyPagePr
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10">
-      <div className="mx-auto max-w-2xl rounded-2xl bg-white p-8 shadow-sm">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
-              Contributor
-            </p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">Daftar contributor</h1>
-          </div>
-          <form action={logout}>
-            <button type="submit" className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
-              Logout
-            </button>
-          </form>
-        </div>
+    <main className="bg-canvas px-6 py-10">
+      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-8">
+        <h1 className="text-[40px] font-bold leading-tight text-ink">Daftar kontributor</h1>
+        <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
+          Kontributor yang disetujui dapat menambah dan mengimpor soal latihan.
+        </p>
 
         {submitted === '1' && (
           <p className="mt-6 rounded-lg bg-emerald-50 p-4 text-emerald-800">
@@ -71,10 +62,10 @@ export default async function ApplyContributorPage({ searchParams }: ApplyPagePr
                   Anda sudah menjadi contributor approved.
                 </p>
                 <Link
-                  href="/contributor/questions/new"
-                  className="mt-5 inline-block rounded-lg bg-blue-600 px-5 py-3 font-medium text-white"
+                  href="/contributor/questions"
+                  className="mt-5 inline-block rounded-full bg-ink px-5 py-3 font-medium text-white"
                 >
-                  Submit soal baru
+                  Buka soal saya →
                 </Link>
               </div>
             ) : (
@@ -108,7 +99,7 @@ export default async function ApplyContributorPage({ searchParams }: ApplyPagePr
                   <span className="text-sm font-medium text-slate-700">Alasan ingin menjadi contributor</span>
                   <textarea required name="alasan" rows={5} className="mt-1 w-full rounded-lg border p-3" />
                 </label>
-                <button type="submit" className="w-full rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700">
+                <button type="submit" className="w-full rounded-full bg-ink px-5 py-3 font-medium text-white">
                   Kirim pengajuan
                 </button>
               </form>
