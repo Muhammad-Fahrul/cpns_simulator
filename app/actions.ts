@@ -271,6 +271,41 @@ export async function submitAttempt(input: {
   redirect(`/result/${attemptId}`);
 }
 
+export async function submitFilteredAttempt(input: {
+  categoryCode: string;
+  subcategory: string;
+  answers: SubmittedAnswer[];
+}) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  const categoryCode = normalizeText(input?.categoryCode, 'Kategori', 16).toUpperCase();
+  const subcategory = normalizeText(input?.subcategory, 'Subkategori', 100);
+  const validAnswers = validateAnswerPayload(input?.answers);
+
+  if (validAnswers.length > 100) {
+    throw new Error('Maksimal 100 soal per sesi fokus.');
+  }
+
+  const { data: attemptId, error: submitError } = await supabase.rpc('submit_attempt_filtered', {
+    p_category_code: categoryCode,
+    p_subcategory: subcategory,
+    p_answers: validAnswers,
+  });
+
+  if (submitError || !attemptId) {
+    throw new Error(`Gagal menyimpan attempt: ${submitError?.message ?? 'unknown error'}`);
+  }
+
+  redirect(`/result/${attemptId}`);
+}
+
 export async function requestQuestionAccess(formData: FormData) {
   const { supabase, user } = await requireUser();
   const ownerId = String(formData.get('ownerId') ?? '').trim();
