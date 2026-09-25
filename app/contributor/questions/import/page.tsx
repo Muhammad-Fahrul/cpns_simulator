@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import BulkImportForm from '@/components/BulkImportForm';
+import FiguralBulkImportForm from '@/components/FiguralBulkImportForm';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function ContributorBulkImportPage() {
@@ -51,6 +52,13 @@ export default async function ContributorBulkImportPage() {
           </Link>
         </div>
         <BulkImportForm categories={categories ?? []} />
+        <hr className="my-8 border-slate-200" />
+        <h2 className="text-2xl font-bold text-slate-900">Bulk Figural (CSV + ZIP)</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Khusus TIU subkategori Figural: CSV metadata + ZIP berisi 1 gambar stimulus + 5 gambar
+          opsi per soal.
+        </p>
+        <FiguralBulkImportForm categories={categories ?? []} />
       </div>
     </main>
   );
