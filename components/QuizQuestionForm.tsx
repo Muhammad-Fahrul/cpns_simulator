@@ -13,7 +13,7 @@ type QuizQuestion = {
   question_options: Array<{
     id: string;
     label: 'A' | 'B' | 'C' | 'D' | 'E';
-    teks: string;
+    teks: string | null;
     image_url: string | null;
   }>;
 };
@@ -138,7 +138,7 @@ export default function QuizQuestionForm({
                     />
                   </span>
                 )}
-                <span className="text-slate-700">{option.teks}</span>
+                {option.teks && <span className="text-slate-700">{option.teks}</span>}
               </span>
             </button>
           );

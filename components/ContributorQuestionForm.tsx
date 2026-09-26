@@ -176,8 +176,10 @@ export default function ContributorQuestionForm({ categories }: Props) {
         <>
           {optionLabels.map((label) => (
             <label key={label} className="block">
-              <span className="text-sm font-medium">Pilihan {label}</span>
-              <input required name={`option_${label}`} className="mt-1 w-full rounded-lg border p-3" />
+              <span className="text-sm font-medium">
+                Pilihan {label} {isTiuFigural ? '(opsional)' : ''}
+              </span>
+              <input required={!isTiuFigural} name={`option_${label}`} className="mt-1 w-full rounded-lg border p-3" />
             </label>
           ))}
           <fieldset>
