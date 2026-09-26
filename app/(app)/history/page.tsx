@@ -1,9 +1,25 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import FilterSelect from '@/components/FilterSelect';
 import { createClient } from '@/lib/supabase/server';
 
-export default async function HistoryPage() {
+const CATEGORY_OPTIONS = [
+  { value: '', label: 'Semua kategori' },
+  { value: 'TWK', label: 'TWK' },
+  { value: 'TIU', label: 'TIU' },
+  { value: 'TKP', label: 'TKP' },
+];
+
+type HistoryPageProps = {
+  searchParams: Promise<{ cat?: string }>;
+};
+
+export default async function HistoryPage({ searchParams }: HistoryPageProps) {
+  const { cat } = await searchParams;
+  const categoryFilter = ['TWK', 'TIU', 'TKP'].includes((cat ?? '').toUpperCase())
+    ? (cat as string).toUpperCase()
+    : '';
   const supabase = await createClient();
   const {
     data: { user },
@@ -13,12 +29,30 @@ export default async function HistoryPage() {
     redirect('/login');
   }
 
-  const { data: attempts, error } = await supabase
+  const { data: categories } = await supabase
+    .from('categories')
+    .select('id, code');
+
+  const categoryId = categoryFilter
+    ? categories?.find((c) => c.code === categoryFilter)?.id ?? null
+    : null;
+
+  if (categoryFilter && !categoryId) {
+    throw new Error('Kategori tidak valid.');
+  }
+
+  let attemptsQuery = supabase
     .from('attempts')
     .select(
       'id, score, correct_answers, total_questions, created_at, categories(code, name)',
     )
     .order('created_at', { ascending: false });
+
+  if (categoryId) {
+    attemptsQuery = attemptsQuery.eq('category_id', categoryId);
+  }
+
+  const { data: attempts, error } = await attemptsQuery;
 
   if (error) {
     throw new Error(`Gagal memuat riwayat latihan: ${error.message}`);
@@ -41,7 +75,10 @@ export default async function HistoryPage() {
         <p className="text-sm text-ink-muted">
           {list.length} attempt{bestScore != null ? `, skor terbaik ${bestScore}` : ''}
         </p>
-        <h1 className="mt-2 text-[40px] font-bold leading-tight text-ink">Riwayat latihan</h1>
+        <h1 className="mt-2 text-[18px] font-bold leading-tight text-ink">Riwayat latihan</h1>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <FilterSelect name="cat" label="Kategori" value={categoryFilter} options={CATEGORY_OPTIONS} />
+        </div>
       </div>
 
       <section className="space-y-4">

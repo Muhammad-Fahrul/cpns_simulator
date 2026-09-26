@@ -90,15 +90,12 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10">
-      <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 shadow-sm">
+    <main className="min-h-screen bg-canvas px-6 py-10">
+      <div className="mx-auto max-w-3xl">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
-              Latihan soal
-            </p>
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">
-              {categoryData.code} · {categoryData.name}
+            <h1 className="text-[18px] font-bold text-ink">
+              {categoryData.code}, {categoryData.name}
             </h1>
             {selectedCluster && (
               <p className="mt-2 text-sm text-slate-600">
@@ -107,7 +104,7 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
             )}
           </div>
           <form action={logout}>
-            <button type="submit" className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+            <button type="submit" className="rounded-full border border-ink bg-white px-4 py-1.5 text-sm font-medium text-ink">
               Logout
             </button>
           </form>
@@ -115,7 +112,7 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
 
         {!selectedCluster ? (
           <section className="mt-8">
-            <h2 className="text-xl font-bold text-slate-900">Pilih cluster soal</h2>
+            <h2 className="text-[18px] font-bold text-ink">Pilih cluster soal</h2>
             <p className="mt-2 text-sm text-slate-600">
               Soal contributor dikelompokkan berdasarkan pemiliknya. Ajukan akses jika
               cluster belum terbuka untuk Anda.
@@ -132,17 +129,17 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
                   <div key={clusterOwner} className="rounded-xl border border-slate-200 p-4">
                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                       <div>
-                        <p className="font-semibold text-slate-900">{cluster.owner_name}</p>
-                        <p className="text-sm text-slate-500">
-                          {cluster.question_count} soal · {status === 'approved' ? 'Dapat diakses' : status === 'pending' ? 'Menunggu persetujuan' : 'Akses belum diberikan'}
+                        <p className="font-semibold text-ink">{cluster.owner_name}</p>
+                        <p className="text-sm text-ink-muted">
+                          {cluster.question_count} soal, {status === 'approved' ? 'Dapat diakses' : status === 'pending' ? 'Menunggu persetujuan' : 'Akses belum diberikan'}
                         </p>
                       </div>
                       {status === 'approved' ? (
                         <Link
                           href={`/quiz/${encodeURIComponent(categoryData.code)}?owner=${encodeURIComponent(clusterOwner)}`}
-                          className="rounded-lg bg-blue-600 px-4 py-2 text-center text-sm font-medium text-white"
+                          className="rounded-full bg-ink px-4 py-2 text-center text-sm font-medium text-white"
                         >
-                          Mulai cluster
+                          Mulai cluster →
                         </Link>
                       ) : cluster.owner_id ? (
                         <form action={requestQuestionAccess}>
@@ -151,7 +148,7 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
                           <button
                             type="submit"
                             disabled={status === 'pending'}
-                            className="rounded-lg border border-blue-300 px-4 py-2 text-sm font-medium text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-full border border-ink bg-white px-4 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {status === 'pending' ? 'Menunggu persetujuan' : 'Minta akses'}
                           </button>

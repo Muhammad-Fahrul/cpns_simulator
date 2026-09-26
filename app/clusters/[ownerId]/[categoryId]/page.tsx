@@ -49,21 +49,21 @@ export default async function ClusterDetailPage({ params }: ClusterDetailPagePro
   const accent = getCategoryAccent(cluster.category_code);
 
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-8 sm:px-6 sm:py-10">
+    <main className="min-h-screen bg-canvas px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-2xl space-y-6">
         <div className="flex items-center justify-between gap-4">
           <Link
-            href="/"
-            className="text-sm font-medium text-slate-600 transition hover:text-blue-600"
+            href="/ujian"
+            className="text-sm font-medium text-ink-muted transition hover:text-ink"
           >
-            ← Beranda
+            ← Ujian
           </Link>
           <div className="flex items-center gap-2">
             <NotificationBell />
             <form action={logout}>
               <button
                 type="submit"
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700"
+                className="rounded-full border border-ink bg-white px-4 py-1.5 text-sm font-medium text-ink"
               >
                 Logout
               </button>
@@ -71,7 +71,7 @@ export default async function ClusterDetailPage({ params }: ClusterDetailPagePro
           </div>
         </div>
 
-        <section className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+        <section className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between gap-3">
             <CategoryBadge code={cluster.category_code} />
             <AccessStatusBadge status={status} />
@@ -84,16 +84,16 @@ export default async function ClusterDetailPage({ params }: ClusterDetailPagePro
               {cluster.owner_name.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-3xl font-bold text-slate-900">
+              <h1 className="truncate text-[18px] font-bold text-ink">
                 {cluster.owner_name}
               </h1>
-              <p className="mt-1 text-sm text-slate-600">
-                {cluster.category_name} · {cluster.question_count} soal
+              <p className="mt-1 text-sm text-ink-muted">
+                {cluster.category_name}, {cluster.question_count} soal
               </p>
             </div>
           </div>
 
-          <div className="mt-6 rounded-2xl bg-slate-50 p-5 text-sm text-slate-600">
+          <div className="mt-6 rounded-xl bg-slate-50 p-5 text-sm text-ink-muted">
             Cluster ini berisi {cluster.question_count} soal. Minta akses kepada pemilik untuk
             mulai mengerjakan soal.
           </div>
@@ -103,9 +103,9 @@ export default async function ClusterDetailPage({ params }: ClusterDetailPagePro
               <p className="text-sm text-emerald-700">Anda sudah memiliki akses ke cluster ini.</p>
               <Link
                 href={`/quiz/${encodeURIComponent(cluster.category_code) ?? ''}?owner=${encodeURIComponent(ownerId)}`}
-                className="rounded-xl bg-blue-600 px-5 py-3 font-medium text-white shadow-sm transition hover:bg-blue-700"
+                className="rounded-full bg-ink px-5 py-3 font-medium text-white"
               >
-                Mulai cluster
+                Mulai cluster →
               </Link>
             </div>
           ) : (
@@ -115,7 +115,7 @@ export default async function ClusterDetailPage({ params }: ClusterDetailPagePro
               <button
                 type="submit"
                 disabled={status === 'pending'}
-                className="w-full rounded-xl bg-blue-600 px-5 py-3 font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-full bg-ink px-5 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {status === 'pending'
                   ? 'Menunggu persetujuan pemilik'

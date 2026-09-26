@@ -6,9 +6,28 @@ import {
   revokeQuestionAccess,
   requestQuestionAccess,
 } from '@/app/actions';
+import FilterSelect from '@/components/FilterSelect';
 import { createClient } from '@/lib/supabase/server';
 
-export default async function ContributorAccessPage() {
+const REQUEST_STATUS_OPTIONS = [
+  { value: '', label: 'Semua status' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'approved', label: 'Disetujui' },
+  { value: 'rejected', label: 'Ditolak' },
+  { value: 'revoked', label: 'Dicabut' },
+];
+
+const VALID_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'revoked'] as const;
+
+type AccessPageProps = {
+  searchParams: Promise<{ req?: string }>;
+};
+
+export default async function ContributorAccessPage({ searchParams }: AccessPageProps) {
+  const { req } = await searchParams;
+  const statusFilter = VALID_REQUEST_STATUSES.includes(req as (typeof VALID_REQUEST_STATUSES)[number])
+    ? (req as string)
+    : '';
   const supabase = await createClient();
   const {
     data: { user },
@@ -47,16 +66,20 @@ export default async function ContributorAccessPage() {
     (outgoing ?? []).map((item) => [`${item.owner_id}:${item.category_id}`, item.status]),
   );
 
+  const visibleRequests = (requests ?? []).filter(
+    (request) => !statusFilter || request.status === statusFilter,
+  );
+
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-slate-200 bg-white p-5">
-        <h1 className="text-[40px] font-bold leading-tight text-ink">Kelola akses soal</h1>
+        <h1 className="text-[18px] font-bold leading-tight text-ink">Kelola akses soal</h1>
         <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
           Minta akses cluster user lain, atau setujui dan cabut akses ke cluster soal Anda.
         </p>
 
         <div className="mt-8 space-y-4">
-          <h2 className="text-[28px] font-bold leading-tight text-ink">Minta akses cluster user lain</h2>
+          <h2 className="text-[18px] font-bold leading-tight text-ink">Minta akses cluster user lain</h2>
           {(clusters ?? []).map((cluster) => {
             const key = `${cluster.owner_id}:${cluster.category_id}`;
             const status = outgoingByCluster.get(key);
@@ -84,8 +107,11 @@ export default async function ContributorAccessPage() {
               </article>
             );
           })}
-          <h2 className="pt-6 text-[28px] font-bold leading-tight text-ink">Permintaan ke cluster saya</h2>
-          {requests?.map((request) => {
+          <h2 className="pt-6 text-[18px] font-bold leading-tight text-ink">Permintaan ke cluster saya</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <FilterSelect name="req" label="Status" value={statusFilter} options={REQUEST_STATUS_OPTIONS} />
+          </div>
+          {visibleRequests.map((request) => {
             const category = Array.isArray(request.categories)
               ? request.categories[0]
               : request.categories;
@@ -142,7 +168,7 @@ export default async function ContributorAccessPage() {
               </article>
             );
           })}
-          {!requests?.length && (
+          {visibleRequests.length === 0 && (
             <p className="rounded-lg bg-slate-50 p-5 text-center text-sm text-slate-500">
               Belum ada permintaan akses ke cluster Anda.
             </p>

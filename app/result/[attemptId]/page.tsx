@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
+import ResultDetailButton from '@/components/ResultDetailButton';
 import { createClient } from '@/lib/supabase/server';
 
 type ResultPageProps = {
@@ -78,17 +79,14 @@ export default async function ResultPage({ params }: ResultPageProps) {
   const incorrectAnswers = attempt.total_questions - attempt.correct_answers;
 
   return (
-    <main className="min-h-screen bg-slate-100 px-6 py-10">
+    <main className="min-h-screen bg-canvas px-6 py-10">
       <div className="mx-auto max-w-4xl">
-        <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
-          <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
-            Hasil latihan
-          </p>
-          <h1 className="mt-3 text-3xl font-bold text-slate-900">
-            {category?.code ?? 'Kategori'}
+        <h1 className="text-[18px] font-bold text-ink">
+            Hasil latihan {category?.code ?? ''}
           </h1>
-          <p className="mt-8 text-6xl font-bold text-blue-600">{attempt.score}</p>
-          <p className="mt-2 text-slate-600">Nilai akhir</p>
+          <div className="mt-4 rounded-xl border border-slate-200 bg-white p-8 text-center">
+          <p className="text-6xl font-bold text-accent">{attempt.score}</p>
+          <p className="mt-2 text-base text-ink-muted">Nilai akhir</p>
           <div className="mx-auto mt-6 grid max-w-md grid-cols-2 gap-4">
             <div className="rounded-lg bg-emerald-50 p-4">
               <p className="text-2xl font-bold text-emerald-700">{attempt.correct_answers}</p>
@@ -102,7 +100,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
         </div>
 
         <section className="mt-8 space-y-4">
-          <h2 className="text-2xl font-bold text-slate-900">Review jawaban</h2>
+          <h2 className="text-[18px] font-bold text-ink">Review jawaban</h2>
           {reviewItems.map(({ answer, question }, index) => (
             <article
               key={answer.question_id}
@@ -111,14 +109,14 @@ export default async function ResultPage({ params }: ResultPageProps) {
               }`}
             >
               {!question ? (
-                <p className="font-semibold text-slate-700">
+                <p className="font-semibold text-ink">
                   Soal {index + 1} tidak lagi tersedia karena akses ke cluster telah
                   dicabut atau soal dihapus. Nilai attempt tetap tersimpan.
                 </p>
               ) : (
                 <>
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <p className="font-semibold text-slate-900">
+                <p className="font-semibold text-ink">
                   Soal {index + 1}. {question.pertanyaan}
                 </p>
                 <span
@@ -132,7 +130,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
                 </span>
               </div>
               <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-                <p className="rounded-lg bg-slate-50 p-3 text-slate-700">
+                <p className="rounded-xl bg-slate-50 p-3 text-sm text-ink">
                   Jawaban Anda:{' '}
                   <strong>
                     {answer.selected_option_id
@@ -140,7 +138,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
                       : 'Tidak dijawab'}
                   </strong>
                 </p>
-                <p className="rounded-lg bg-blue-50 p-3 text-blue-900">
+                <p className="rounded-xl bg-slate-50 p-3 text-sm text-ink">
                   Kunci jawaban:{' '}
                   <strong>
                     {question.question_options.find((option) => option.is_kunci_jawaban)?.label ?? '-'}
@@ -167,7 +165,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
                       key={option.id}
                       className={`overflow-hidden rounded-lg border p-1 text-center ${
                         option.id === answer.selected_option_id
-                          ? 'border-blue-500'
+                          ? 'border-accent'
                           : option.is_kunci_jawaban
                             ? 'border-emerald-500'
                             : 'border-slate-200'
@@ -198,6 +196,25 @@ export default async function ResultPage({ params }: ResultPageProps) {
                   <strong>Pembahasan:</strong> {question.pembahasan}
                 </p>
               )}
+              <ResultDetailButton
+                data={{
+                  pertanyaan: question.pertanyaan,
+                  subcategory: null,
+                  categoryCode: category?.code ?? null,
+                  status: null,
+                  pembahasan: question.pembahasan,
+                  image_url: question.image_url,
+                  image_alt_text: question.image_alt_text,
+                  kunciLabel:
+                    question.question_options.find((option) => option.is_kunci_jawaban)?.label ?? null,
+                  options: question.question_options.map((option) => ({
+                    id: option.id,
+                    label: option.label,
+                    teks: option.teks,
+                    image_url: option.image_url,
+                  })),
+                }}
+              />
                 </>
               )}
             </article>
@@ -206,7 +223,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
 
         <Link
           href="/"
-          className="mt-8 inline-block rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700"
+          className="mt-8 inline-block rounded-full bg-ink px-5 py-3 font-medium text-white"
         >
           Kembali ke kategori
         </Link>

@@ -1,8 +1,12 @@
+'use client';
+
 import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
 
 import { approveQuestion, rejectQuestion } from '@/app/actions';
 import { ApproveForm, RejectForm } from '@/components/admin/ApproveRejectButtons';
+import QuestionDetailModal from '@/components/QuestionDetailModal';
 import { kunciClass, scoreClassDefault, tkpScoreClass } from '@/lib/tkp-colors';
 
 export type ReviewQuestionOption = {
@@ -81,6 +85,7 @@ function QuestionFigure({
 }
 
 export function QuestionReviewCard({ question, contributorName }: QuestionReviewCardProps) {
+  const [detailOpen, setDetailOpen] = useState(false);
   const category = Array.isArray(question.categories)
     ? question.categories[0]
     : question.categories;
@@ -91,6 +96,7 @@ export function QuestionReviewCard({ question, contributorName }: QuestionReview
     ? [...question.question_images].sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0))
     : [];
   const isTkp = category?.code === 'TKP';
+  const keyOption = options.find((option) => option.is_kunci_jawaban);
 
   return (
     <article className="rounded-lg border border-slate-200 bg-white p-4">
@@ -104,6 +110,13 @@ export function QuestionReviewCard({ question, contributorName }: QuestionReview
         <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
           Pending review
         </span>
+        <button
+          type="button"
+          onClick={() => setDetailOpen(true)}
+          className="rounded-full border border-ink bg-white px-3 py-1 text-xs font-medium text-ink"
+        >
+          Detail
+        </button>
       </div>
       <p className="mt-2 text-xs text-ink-muted">
         Contributor:{' '}
@@ -209,6 +222,27 @@ export function QuestionReviewCard({ question, contributorName }: QuestionReview
           entityValue={question.id}
         />
       </div>
+      {detailOpen && (
+        <QuestionDetailModal
+          data={{
+            pertanyaan: question.pertanyaan,
+            subcategory: question.subcategory,
+            categoryCode: category?.code ?? null,
+            status: 'pending_review',
+            pembahasan: question.pembahasan,
+            image_url: question.image_url,
+            image_alt_text: question.image_alt_text,
+            kunciLabel: isTkp ? null : (keyOption?.label ?? null),
+            options: options.map((option) => ({
+              id: option.id,
+              label: option.label,
+              teks: option.teks,
+              image_url: option.image_url,
+            })),
+          }}
+          onClose={() => setDetailOpen(false)}
+        />
+      )}
     </article>
   );
 }

@@ -34,7 +34,7 @@ export default async function Home() {
     return (
       <main className="min-h-screen bg-canvas px-4 py-8 sm:px-6 sm:py-10">
         <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-10 text-center">
-          <h1 className="text-[40px] font-bold leading-tight text-ink">Latihan soal CPNS</h1>
+          <h1 className="text-[18px] font-bold leading-tight text-ink">Latihan soal CPNS</h1>
           <p className="mx-auto mt-2 max-w-[60ch] text-base text-ink-muted">
             Login untuk mulai mengerjakan latihan TWK, TIU, dan TKP.
           </p>
@@ -85,7 +85,7 @@ export default async function Home() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-[40px] font-bold leading-tight text-ink">Halo, {name}</h1>
+          <h1 className="text-[18px] font-bold leading-tight text-ink">Halo, {name}</h1>
           <p className="mt-1 max-w-[60ch] text-base text-ink-muted">
             Latihan soal ada di menu Ujian. Untuk menyusun soal, daftar jadi kontributor.
           </p>
@@ -103,7 +103,7 @@ export default async function Home() {
                   {latestApplication.rejection_reason ?? 'Tidak ada alasan.'}
                 </p>
               )}
-              <h2 className="text-[28px] font-bold leading-tight text-ink">Jadi kontributor</h2>
+              <h2 className="text-[18px] font-bold leading-tight text-ink">Jadi kontributor</h2>
               <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
                 Susun soal latihan TWK, TIU, dan TKP untuk pengguna lain.
               </p>
@@ -174,7 +174,7 @@ export default async function Home() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[40px] font-bold leading-tight text-ink">Halo, {name}</h1>
+        <h1 className="text-[18px] font-bold leading-tight text-ink">Halo, {name}</h1>
         <p className="mt-1 max-w-[60ch] text-base text-ink-muted">
           Ringkasan latihan dan kontribusi soal Anda.
         </p>
