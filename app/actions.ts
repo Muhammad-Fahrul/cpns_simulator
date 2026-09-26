@@ -867,7 +867,7 @@ export async function submitContributorQuestion(formData: FormData) {
       question_id: createdQuestion.id,
       label,
       urutan: index + 1,
-      teks: values[`option_${label}` as keyof typeof values],
+      teks: values[`option_${label}` as keyof typeof values] ?? null,
       is_kunci_jawaban:
         values.type !== 'TKP' && values.kunciJawaban === label
           ? true
@@ -1173,7 +1173,7 @@ async function insertDraftQuestionWithOptions(
       question_id: createdQuestion.id,
       label,
       urutan: optionIndex + 1,
-      teks: values[`option_${label}` as keyof typeof values],
+      teks: values[`option_${label}` as keyof typeof values] ?? null,
       is_kunci_jawaban:
         values.type !== 'TKP' && values.kunciJawaban === label
           ? true

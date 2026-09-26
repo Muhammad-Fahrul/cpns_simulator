@@ -49,3 +49,68 @@ describe('figural helpers', () => {
     expect(figuralExtension('image/webp')).toBe('webp');
   });
 });
+
+describe('question schema optional option text', () => {
+  const baseOptions = {
+    option_A: 'Pola A',
+    option_B: 'Pola B',
+    option_C: 'Pola C',
+    option_D: 'Pola D',
+    option_E: 'Pola E',
+  };
+
+  function twkRow(overrides: Record<string, unknown> = {}) {
+    return {
+      type: 'TWK',
+      categoryId: 'cat-1',
+      subcategory: 'Nasionalisme',
+      pertanyaan: 'Soal?',
+      tingkatKesulitan: 'mudah',
+      kunciJawaban: 'A',
+      ...baseOptions,
+      ...overrides,
+    };
+  }
+
+  function tiuRow(subcategory: string, overrides: Record<string, unknown> = {}) {
+    return {
+      type: 'TIU',
+      categoryId: 'cat-2',
+      subcategory,
+      pertanyaan: 'Soal?',
+      tingkatKesulitan: 'mudah',
+      kunciJawaban: 'A',
+      ...baseOptions,
+      ...overrides,
+    };
+  }
+
+  it('allows empty option text for TIU Figural', async () => {
+    const { questionSubmissionSchema } = await import('@/lib/contributor/question-schema');
+    const result = questionSubmissionSchema.safeParse(
+      tiuRow('Figural', { option_A: '', option_B: '', option_C: '', option_D: '', option_E: '' }),
+    );
+    expect(result.success).toBe(true);
+  });
+
+  it('allows partially filled options for TIU Figural', async () => {
+    const { questionSubmissionSchema } = await import('@/lib/contributor/question-schema');
+    const result = questionSubmissionSchema.safeParse(tiuRow('figural', { option_A: '' }));
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects empty option text for TIU non-Figural', async () => {
+    const { questionSubmissionSchema } = await import('@/lib/contributor/question-schema');
+    const result = questionSubmissionSchema.safeParse(tiuRow('Verbal', { option_B: '' }));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe('Opsi B wajib diisi');
+    }
+  });
+
+  it('rejects empty option text for TWK', async () => {
+    const { questionSubmissionSchema } = await import('@/lib/contributor/question-schema');
+    const result = questionSubmissionSchema.safeParse(twkRow({ option_C: '' }));
+    expect(result.success).toBe(false);
+  });
+});

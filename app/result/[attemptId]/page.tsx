@@ -54,7 +54,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
       question_options: Array<{
         id: string;
         label: string;
-        teks: string;
+        teks: string | null;
         image_url: string | null;
         is_kunci_jawaban: boolean | null;
       }>;
