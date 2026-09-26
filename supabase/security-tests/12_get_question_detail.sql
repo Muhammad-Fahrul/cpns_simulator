@@ -13,9 +13,21 @@ BEGIN
     RAISE EXCEPTION 'REGRESI #85: get_question_detail bukan security definer';
   END IF;
 
+  -- Gate diperiksa per-token tanpa asumsi urutan teks (fungsi menyimpan
+  -- auth.uid() ke variabel lalu membandingkan contributor_id).
   IF pg_get_functiondef('public.get_question_detail(uuid)'::regprocedure)
-     NOT LIKE '%contributor_id%auth.uid%is_superuser%' THEN
-    RAISE EXCEPTION 'REGRESI #85: get_question_detail tanpa gate pemilik/superuser';
+     NOT LIKE '%contributor_id%' THEN
+    RAISE EXCEPTION 'REGRESI #85: get_question_detail tanpa cek pemilik';
+  END IF;
+
+  IF pg_get_functiondef('public.get_question_detail(uuid)'::regprocedure)
+     NOT LIKE '%auth.uid%' THEN
+    RAISE EXCEPTION 'REGRESI #85: get_question_detail tanpa cek pemanggil';
+  END IF;
+
+  IF pg_get_functiondef('public.get_question_detail(uuid)'::regprocedure)
+     NOT LIKE '%is_superuser%' THEN
+    RAISE EXCEPTION 'REGRESI #85: get_question_detail tanpa cabang superuser';
   END IF;
 END $$;
 
