@@ -1,12 +1,17 @@
-import Link from 'next/link';
-
 import BulkImportForm from '@/components/BulkImportForm';
 import FiguralBulkImportForm from '@/components/FiguralBulkImportForm';
+import TabLink from '@/components/TabLink';
 import { createClient } from '@/lib/supabase/server';
 import { isSuperuser } from '@/lib/auth/roles';
 import { redirect } from 'next/navigation';
 
-export default async function AdminBulkImportPage() {
+type AdminImportPageProps = {
+  searchParams: Promise<{ tipe?: string }>;
+};
+
+export default async function AdminBulkImportPage({ searchParams }: AdminImportPageProps) {
+  const { tipe } = await searchParams;
+  const activeTab = tipe === 'figural' ? 'figural' : 'teks';
   const supabase = await createClient();
   const {
     data: { user },
@@ -36,25 +41,26 @@ export default async function AdminBulkImportPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-6">
-      <h1 className="text-[18px] font-bold leading-tight text-ink">Import soal via CSV</h1>
-      <p className="mt-1 text-sm text-ink-muted">
-        Maksimal 100 soal per file. Hasil tersimpan sebagai draft milik Anda, lalu selesaikan lewat
-        review seperti biasa.
-      </p>
-      <div className="mt-4">
-        <Link href="/admin/review" className="rounded-lg border px-4 py-2 text-sm">
-          Kembali ke antrean review
-        </Link>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-[18px] font-bold leading-tight text-ink">Import soal</h1>
+        <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
+          {activeTab === 'figural'
+            ? 'Khusus TIU subkategori Figural: CSV metadata dan ZIP berisi 1 gambar stimulus dan 5 gambar opsi per soal.'
+            : 'Maksimal 100 soal per file. Hasil tersimpan sebagai draft milik Anda.'}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <TabLink basePath="/admin/import" param="tipe" value="teks" label="Teks" active={activeTab === 'teks'} />
+          <TabLink basePath="/admin/import" param="tipe" value="figural" label="Figural" active={activeTab === 'figural'} />
+        </div>
       </div>
-      <BulkImportForm categories={categories ?? []} />
-      <hr className="my-8 border-slate-200" />
-      <h2 className="text-[18px] font-bold text-ink">Bulk Figural (CSV + ZIP)</h2>
-      <p className="mt-1 text-sm text-ink-muted">
-        Khusus TIU subkategori Figural: CSV metadata + ZIP berisi 1 gambar stimulus + 5 gambar
-        opsi per soal.
-      </p>
-      <FiguralBulkImportForm categories={categories ?? []} />
+      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
+        {activeTab === 'figural' ? (
+          <FiguralBulkImportForm categories={categories ?? []} />
+        ) : (
+          <BulkImportForm categories={categories ?? []} />
+        )}
+      </div>
     </div>
   );
 }

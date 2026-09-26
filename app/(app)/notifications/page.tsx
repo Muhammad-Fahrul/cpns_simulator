@@ -28,12 +28,14 @@ export default async function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
+      <div>
         <p className="text-sm text-ink-muted">
           {list.length} notifikasi, {unreadCount} belum dibaca
         </p>
         <h1 className="mt-2 text-[18px] font-bold leading-tight text-ink">Notifikasi</h1>
-        <div className="mt-6 space-y-3">
+      </div>
+      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
+        <div className="space-y-3">
           {list.map((notification) => {
             const destination = getNotificationDestination(notification);
             return (

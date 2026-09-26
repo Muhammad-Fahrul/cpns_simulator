@@ -66,7 +66,7 @@ export default async function ContributorQuestionsPage({ searchParams }: Contrib
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-5">
+      <div>
         <p className="text-sm text-ink-muted">
           {questionList.length} soal, {draftCount} draft, {pendingCount} menunggu review        </p>
         <h1 className="mt-2 text-[18px] font-bold leading-tight text-ink">Soal saya</h1>
@@ -77,6 +77,8 @@ export default async function ContributorQuestionsPage({ searchParams }: Contrib
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <FilterSelect name="status" label="Status" value={statusFilter} options={STATUS_OPTIONS} />
         </div>
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-5">
 
         {saved === '1' && (
           <p className="mt-6 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800">
