@@ -42,6 +42,7 @@ CREATE TEMP TABLE sec_detail_ctx AS
 SELECT id AS qid FROM public.questions WHERE pertanyaan = 'SECURITY-TEST fixture detail';
 
 GRANT SELECT ON sec_detail_ctx TO authenticated;
+GRANT SELECT ON sec_detail_ctx TO anon;
 
 INSERT INTO public.question_options (question_id, label, urutan, teks, is_kunci_jawaban)
 SELECT qid, v.label::public.question_option_label, v.urutan, v.teks, v.is_kunci
