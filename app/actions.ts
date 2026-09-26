@@ -325,7 +325,9 @@ export type QuestionDetail = {
 };
 
 export async function getQuestionDetail(questionId: string): Promise<QuestionDetail> {
-  // Otorisasi penuh via RLS read-authorized (pemilik/superuser/akses).
+  // Pembahasan tidak bisa dibaca via SELECT langsung (kolomnya dicabut dari
+  // GRANT sejak issue #50) — baca via RPC definer yang hanya membukanya
+  // untuk pemilik soal (atau superuser).
   const { supabase } = await requireUser();
 
   const normalizedId = String(questionId ?? '').trim();
@@ -333,41 +335,42 @@ export async function getQuestionDetail(questionId: string): Promise<QuestionDet
     throw new Error('Question ID wajib diisi.');
   }
 
-  const { data: question, error } = await supabase
-    .from('questions')
-    .select(
-      'id, pertanyaan, subcategory, status, pembahasan, image_url, image_alt_text, contributor_id, categories(code)',
-    )
-    .eq('id', normalizedId)
-    .single();
+  const { data, error } = await supabase.rpc('get_question_detail', {
+    p_question_id: normalizedId,
+  });
 
-  if (error || !question) {
-    throw new Error('Soal tidak ditemukan atau bukan milik Anda.');
+  if (error || !data) {
+    throw new Error(error?.message ?? 'Soal tidak ditemukan.');
   }
 
-  const categories = question.categories as { code?: string | null } | Array<{ code?: string | null }> | null;
-  const categoryCode = Array.isArray(categories) ? categories[0]?.code ?? null : categories?.code ?? null;
-
-  const { data: options, error: optionsError } = await supabase
-    .from('question_options')
-    .select('id, label, teks, image_url, urutan')
-    .eq('question_id', normalizedId)
-    .order('urutan');
-
-  if (optionsError) {
-    throw new Error(`Gagal memuat pilihan soal: ${optionsError.message}`);
-  }
+  const detail = data as {
+    id: string;
+    pertanyaan: string | null;
+    subcategory: string | null;
+    categoryCode: string | null;
+    status: string | null;
+    pembahasan: string | null;
+    image_url: string | null;
+    image_alt_text: string | null;
+    options: Array<{
+      id: string;
+      label: string | null;
+      teks: string | null;
+      image_url: string | null;
+      urutan: number | null;
+    }>;
+  };
 
   return {
-    id: question.id,
-    pertanyaan: question.pertanyaan,
-    subcategory: question.subcategory,
-    categoryCode,
-    status: question.status,
-    pembahasan: question.pembahasan,
-    image_url: question.image_url,
-    image_alt_text: question.image_alt_text,
-    options: (options ?? []).map((option) => ({
+    id: detail.id,
+    pertanyaan: detail.pertanyaan,
+    subcategory: detail.subcategory,
+    categoryCode: detail.categoryCode,
+    status: detail.status,
+    pembahasan: detail.pembahasan,
+    image_url: detail.image_url,
+    image_alt_text: detail.image_alt_text,
+    options: (detail.options ?? []).map((option) => ({
       id: option.id,
       label: option.label,
       teks: option.teks,

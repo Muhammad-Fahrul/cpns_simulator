@@ -260,4 +260,23 @@ test.describe('security API regression (#49, #50)', () => {
     });
     expect(response.ok()).toBe(false);
   });
+
+  test('#85: RPC get_question_detail: pemilik boleh, orang asing ditolak', async ({
+    request,
+  }) => {
+    const asOwner = await request.post(`${STAGING_URL}/rest/v1/rpc/get_question_detail`, {
+      headers: authed(ownerJwt),
+      data: { p_question_id: seed.draftQuestionId },
+    });
+    expect(asOwner.ok()).toBe(true);
+    const detail = await asOwner.json();
+    expect(detail).toHaveProperty('pembahasan');
+    expect(Array.isArray(detail.options)).toBe(true);
+
+    const asStranger = await request.post(`${STAGING_URL}/rest/v1/rpc/get_question_detail`, {
+      headers: authed(userJwt),
+      data: { p_question_id: seed.draftQuestionId },
+    });
+    expect(asStranger.ok()).toBe(false);
+  });
 });
