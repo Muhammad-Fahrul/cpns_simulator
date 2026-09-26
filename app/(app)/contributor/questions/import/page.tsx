@@ -2,9 +2,16 @@ import { redirect } from 'next/navigation';
 
 import BulkImportForm from '@/components/BulkImportForm';
 import FiguralBulkImportForm from '@/components/FiguralBulkImportForm';
+import TabLink from '@/components/TabLink';
 import { createClient } from '@/lib/supabase/server';
 
-export default async function ContributorBulkImportPage() {
+type ImportPageProps = {
+  searchParams: Promise<{ tipe?: string }>;
+};
+
+export default async function ContributorBulkImportPage({ searchParams }: ImportPageProps) {
+  const { tipe } = await searchParams;
+  const activeTab = tipe === 'figural' ? 'figural' : 'teks';
   const supabase = await createClient();
   const {
     data: { user },
@@ -36,19 +43,24 @@ export default async function ContributorBulkImportPage() {
 
   return (
     <div className="space-y-6">
-      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
+      <div>
         <h1 className="text-[18px] font-bold leading-tight text-ink">Import soal</h1>
         <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
-          Maksimal 100 soal per file. Hasil tersimpan sebagai draft, lalu ajukan untuk direview.
+          {activeTab === 'figural'
+            ? 'Khusus TIU subkategori Figural: CSV metadata dan ZIP berisi 1 gambar stimulus dan 5 gambar opsi per soal.'
+            : 'Maksimal 100 soal per file. Hasil tersimpan sebagai draft, lalu ajukan untuk direview.'}
         </p>
-        <BulkImportForm categories={categories ?? []} />
-        <hr className="my-8 border-slate-200" />
-        <h2 className="text-[18px] font-bold leading-tight text-ink">Bulk Figural (CSV + ZIP)</h2>
-        <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
-          Khusus TIU subkategori Figural: CSV metadata + ZIP berisi 1 gambar stimulus + 5 gambar
-          opsi per soal.
-        </p>
-        <FiguralBulkImportForm categories={categories ?? []} />
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <TabLink basePath="/contributor/questions/import" param="tipe" value="teks" label="Teks" active={activeTab === 'teks'} />
+          <TabLink basePath="/contributor/questions/import" param="tipe" value="figural" label="Figural" active={activeTab === 'figural'} />
+        </div>
+      </div>
+      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
+        {activeTab === 'figural' ? (
+          <FiguralBulkImportForm categories={categories ?? []} />
+        ) : (
+          <BulkImportForm categories={categories ?? []} />
+        )}
       </div>
     </div>
   );

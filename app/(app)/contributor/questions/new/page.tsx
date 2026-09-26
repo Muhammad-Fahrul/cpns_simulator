@@ -43,13 +43,15 @@ export default async function NewContributorQuestionPage({
 
   return (
     <div className="space-y-6">
-      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
+      <div>
         <h1 className="text-[18px] font-bold leading-tight text-ink">Tambah soal</h1>
         <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
           Soal tersimpan sebagai draft. Pilih soal di daftar soal untuk diajukan ke review.
         </p>
+      </div>
+      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
         {submitted === '1' && (
-          <p className="mt-6 rounded-lg bg-emerald-50 p-4 text-emerald-800">
+          <p className="rounded-lg bg-emerald-50 p-4 text-emerald-800">
             Soal berhasil disimpan sebagai draft. <Link href="/contributor/questions" className="font-semibold underline">Pilih soal untuk diajukan</Link> ke review superuser.
           </p>
         )}
