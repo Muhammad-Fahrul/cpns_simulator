@@ -142,20 +142,20 @@ export default async function AdminPage() {
 
         <section className="grid gap-4 lg:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-[28px] font-bold leading-tight text-ink">Approval rate</h2>
+            <h2 className="text-[18px] font-bold leading-tight text-ink">Approval rate</h2>
             <p className="mt-3 text-[40px] font-bold leading-none text-ink">{approvalRate}%</p>
             <p className="mt-2 text-sm text-ink-muted">
               {approvedApplications} approved, {rejectedApplications} rejected
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-[28px] font-bold leading-tight text-ink">Aplikasi per minggu</h2>
+            <h2 className="text-[18px] font-bold leading-tight text-ink">Aplikasi per minggu</h2>
             <div className="mt-4">
               <WeekBarChart data={applicationBuckets} />
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-[28px] font-bold leading-tight text-ink">Submit soal per minggu</h2>
+            <h2 className="text-[18px] font-bold leading-tight text-ink">Submit soal per minggu</h2>
             <div className="mt-4">
               <WeekBarChart data={questionBuckets} />
             </div>

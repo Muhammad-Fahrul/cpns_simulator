@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { logout } from '@/app/actions';
-import { Button } from '@/components/ui/Button';
 
 export type AdminIconName =
   | 'overview'
@@ -461,13 +460,6 @@ export function AdminShell({
             <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink">
               {activeItem?.label ?? 'Admin'}
             </p>
-            <div className="ml-auto flex shrink-0 items-center gap-2 lg:hidden">
-              <form action={logout}>
-                <Button type="submit" variant="secondary" size="sm">
-                  Logout
-                </Button>
-              </form>
-            </div>
           </div>
         </div>
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>

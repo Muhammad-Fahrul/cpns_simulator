@@ -56,7 +56,7 @@ export default async function FilteredQuizPage({ params }: FilteredQuizPageProps
         <p className="text-sm text-ink-muted">
           {categoryData.code}, {filtered.length} soal
         </p>
-        <h1 className="text-[40px] font-bold leading-tight text-ink">{subcategory}</h1>
+        <h1 className="text-[18px] font-bold leading-tight text-ink">{subcategory}</h1>
         <p className="mt-1 max-w-[60ch] text-base text-ink-muted">
           Latihan fokus dalam satu kategori. Hanya soal yang boleh Anda akses yang tampil.
         </p>

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useState } from 'react';
 
 import { submitAttempt, submitFilteredAttempt } from '@/app/actions';
+import QuestionMap from '@/components/QuestionMap';
 
 type QuizQuestion = {
   id: string;
@@ -81,20 +82,28 @@ export default function QuizQuestionForm({
 
   return (
     <div className="mt-8">
-      <div className="mb-6 flex items-center justify-between text-sm text-slate-600">
+      <div className="mb-6 flex items-center justify-between text-sm text-ink-muted">
         <span>
           Soal {currentIndex + 1} dari {questions.length}
         </span>
         <span>{Math.round(((currentIndex + 1) / questions.length) * 100)}%</span>
       </div>
-      <div className="mb-8 h-2 overflow-hidden rounded-full bg-slate-200">
+      <div className="mb-6 h-2 overflow-hidden rounded-full bg-slate-200">
         <div
-          className="h-full rounded-full bg-blue-600 transition-all"
+          className="h-full rounded-full bg-accent transition-all"
           style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
         />
       </div>
+      <div className="mb-8">
+        <QuestionMap
+          total={questions.length}
+          currentIndex={currentIndex}
+          isAnswered={(index) => answers[questions[index].id] != null}
+          onJump={setCurrentIndex}
+        />
+      </div>
 
-      <h2 className="text-xl font-semibold leading-relaxed text-slate-900">
+      <h2 className="text-[18px] font-bold leading-relaxed text-ink">
         {currentQuestion.pertanyaan}
       </h2>
       {currentQuestion.image_url && (
@@ -119,13 +128,13 @@ export default function QuizQuestionForm({
               key={option.id}
               type="button"
               onClick={() => selectAnswer(option.id)}
-              className={`flex w-full items-start gap-3 rounded-lg border p-4 text-left transition ${
+              className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition ${
                 isSelected
-                  ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600'
-                  : 'border-slate-200 hover:border-blue-300'
+                  ? 'border-accent bg-accent/10 ring-1 ring-accent'
+                  : 'border-slate-200 hover:border-slate-400'
               }`}
             >
-              <span className="font-semibold text-blue-700">{option.label}.</span>
+              <span className="font-semibold text-accent">{option.label}.</span>
               <span className="min-w-0 flex-1">
                 {option.image_url && (
                   <span className="relative mb-2 block aspect-video w-full overflow-hidden rounded-md bg-slate-100">
@@ -138,7 +147,7 @@ export default function QuizQuestionForm({
                     />
                   </span>
                 )}
-                {option.teks && <span className="text-slate-700">{option.teks}</span>}
+                {option.teks && <span className="text-ink">{option.teks}</span>}
               </span>
             </button>
           );
@@ -156,7 +165,7 @@ export default function QuizQuestionForm({
           type="button"
           onClick={() => setCurrentIndex((index) => index - 1)}
           disabled={currentIndex === 0 || isSubmitting}
-          className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full border border-ink bg-white px-5 py-3 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-40"
         >
           Sebelumnya
         </button>
@@ -165,16 +174,16 @@ export default function QuizQuestionForm({
             type="button"
             onClick={() => setCurrentIndex((index) => index + 1)}
             disabled={isSubmitting}
-            className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="rounded-full bg-ink px-5 py-3 text-sm font-medium text-white disabled:opacity-50"
           >
-            Berikutnya
+            Berikutnya →
           </button>
         ) : (
           <button
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="rounded-lg bg-emerald-600 px-5 py-3 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+            className="rounded-full bg-ink px-5 py-3 text-sm font-medium text-white disabled:opacity-50"
           >
             {isSubmitting ? 'Menyimpan...' : 'Submit jawaban'}
           </button>

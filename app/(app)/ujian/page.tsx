@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { requestQuestionAccess } from '@/app/actions';
 import AccessStatusBadge from '@/components/AccessStatusBadge';
 import CategoryBadge, { getCategoryAccent } from '@/components/CategoryBadge';
+import FilterSelect from '@/components/FilterSelect';
 import { createClient } from '@/lib/supabase/server';
 import { CATEGORY_ORDER, groupBySubcategory } from '@/lib/quiz/filter';
 
@@ -86,7 +87,7 @@ export default async function UjianPage({ searchParams }: UjianPageProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[40px] font-bold leading-tight text-ink">Ujian</h1>
+        <h1 className="text-[18px] font-bold leading-tight text-ink">Ujian</h1>
         <p className="mt-1 max-w-[60ch] text-base text-ink-muted">
           Fokus latihan per subkategori dalam satu kategori, atau kerjakan cluster milik pemilik
           soal.
@@ -94,26 +95,18 @@ export default async function UjianPage({ searchParams }: UjianPageProps) {
       </div>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-[28px] font-bold leading-tight text-ink">Latihan fokus subkategori</h2>
+        <h2 className="text-[18px] font-bold leading-tight text-ink">Latihan fokus subkategori</h2>
         {orderedCats.length === 0 ? (
           <p className="mt-4 text-sm text-ink-muted">Belum ada soal aksesibel untuk latihan fokus.</p>
         ) : (
           <>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {orderedCats.map((code) => (
-                <Link
-                  key={code}
-                  href={`/ujian?cat=${encodeURIComponent(code)}`}
-                  aria-current={code === selectedCat ? 'page' : undefined}
-                  className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                    code === selectedCat
-                      ? 'bg-ink text-white'
-                      : 'border border-ink bg-white text-ink hover:bg-slate-100'
-                  }`}
-                >
-                  {code}
-                </Link>
-              ))}
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <FilterSelect
+                name="cat"
+                label="Kategori"
+                value={selectedCat ?? ''}
+                options={orderedCats.map((code) => ({ value: code, label: code }))}
+              />
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {visibleSubs.map((group) => (
@@ -136,7 +129,7 @@ export default async function UjianPage({ searchParams }: UjianPageProps) {
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-[28px] font-bold leading-tight text-ink">Cluster pemilik</h2>
+        <h2 className="text-[18px] font-bold leading-tight text-ink">Cluster pemilik</h2>
         <p className="mt-1 max-w-[60ch] text-sm text-ink-muted">
           Hanya cluster yang pemiliknya sudah menyetujui permintaan akses Anda yang dapat
           dimulai.

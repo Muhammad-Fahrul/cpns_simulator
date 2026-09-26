@@ -3,7 +3,8 @@ import {
   rejectContributorApplication,
 } from '@/app/actions';
 import { ApproveForm, RejectForm } from '@/components/admin/ApproveRejectButtons';
-import { QuestionReviewCard, type QuestionForReview } from '@/components/admin/QuestionReviewCard';
+import type { QuestionForReview } from '@/components/admin/QuestionReviewCard';
+import ReviewQueueFilter from '@/components/admin/ReviewQueueFilter';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function AdminReviewPage() {
@@ -66,7 +67,7 @@ export default async function AdminReviewPage() {
     <div className="space-y-6">
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-[28px] font-bold leading-tight text-ink">Aplikasi contributor pending</h2>
+          <h2 className="text-[18px] font-bold leading-tight text-ink">Aplikasi contributor pending</h2>
           <div className="mt-5 space-y-4">
             {applications.map((application) => (
               <div key={application.id} className="rounded-lg border p-4">
@@ -97,24 +98,18 @@ export default async function AdminReviewPage() {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-[28px] font-bold leading-tight text-ink">Soal pending review</h2>
-          <div className="mt-5 space-y-4">
-            {pendingQuestions.map((question) => (
-              <QuestionReviewCard
-                key={question.id}
-                question={question}
-                contributorName={
-                  profileById.get(question.contributor_id ?? '')?.nama ?? 'Contributor'
-                }
-              />
-            ))}
-            {!pendingQuestions.length && <p className="text-sm text-ink-muted">Tidak ada antrian.</p>}
-            {pendingQuestionsTotal > pendingQuestions.length && (
-              <p className="text-sm text-ink-muted">
-                Menampilkan {pendingQuestions.length} antrean terlama dari {pendingQuestionsTotal}.
-              </p>
+          <h2 className="text-[18px] font-bold leading-tight text-ink">Soal pending review</h2>
+          <ReviewQueueFilter
+            questions={pendingQuestions}
+            contributorNames={Object.fromEntries(
+              [...profileById.entries()].map(([id, profile]) => [id, profile.nama ?? 'Contributor']),
             )}
-          </div>
+          />
+          {pendingQuestionsTotal > pendingQuestions.length && (
+            <p className="mt-4 text-sm text-ink-muted">
+              Menampilkan {pendingQuestions.length} antrean terlama dari {pendingQuestionsTotal}.
+            </p>
+          )}
         </div>
       </section>
     </div>

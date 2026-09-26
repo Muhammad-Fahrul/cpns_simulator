@@ -34,7 +34,7 @@ export default async function ApplyContributorPage({ searchParams }: ApplyPagePr
   return (
     <div className="space-y-6">
       <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
-        <h1 className="text-[40px] font-bold leading-tight text-ink">Daftar kontributor</h1>
+        <h1 className="text-[18px] font-bold leading-tight text-ink">Daftar kontributor</h1>
         <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
           Kontributor yang disetujui dapat menambah dan mengimpor soal latihan.
         </p>

@@ -56,7 +56,9 @@ describe('QuizQuestionForm', () => {
 
     expect(screen.getByText('Ibukota Indonesia?')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^A\./ }));
-    await user.click(screen.getByRole('button', { name: 'Berikutnya' }));
+    // Peta soal: soal 1 sudah dijawab, lompat ke soal 2 via peta.
+    expect(screen.getByRole('button', { name: 'Soal 1, sudah dijawab' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Soal 2, belum dijawab' }));
     expect(screen.getByText('2 + 2 = ?')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^B\./ }));
     await user.click(screen.getByRole('button', { name: 'Submit jawaban' }));

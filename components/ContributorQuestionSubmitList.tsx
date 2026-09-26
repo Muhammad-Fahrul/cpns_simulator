@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 
-import { submitQuestionsForReview } from '@/app/actions';
+import { getQuestionDetail, submitQuestionsForReview, type QuestionDetail } from '@/app/actions';
+import QuestionDetailModal from '@/components/QuestionDetailModal';
 import { canSubmitQuestionForReview, type QuestionStatus } from '@/lib/contributor/status';
 
 type QuestionRow = {
@@ -47,6 +48,21 @@ export default function ContributorQuestionSubmitList({ questions }: { questions
     [questions],
   );
   const [selected, setSelected] = useState<string[]>([]);
+  const [detail, setDetail] = useState<QuestionDetail | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
+
+  async function openDetail(id: string) {
+    setDetailError(null);
+    setLoadingDetailId(id);
+    try {
+      setDetail(await getQuestionDetail(id));
+    } catch (error) {
+      setDetailError(error instanceof Error ? error.message : 'Gagal memuat detail soal.');
+    } finally {
+      setLoadingDetailId(null);
+    }
+  }
 
   const allSelected = submittableIds.length > 0 && selected.length === submittableIds.length;
 
@@ -87,7 +103,7 @@ export default function ContributorQuestionSubmitList({ questions }: { questions
           return (
             <li
               key={question.id}
-              className={`rounded-lg border p-4 ${checked ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200'}`}
+              className={`rounded-xl border p-4 ${checked ? 'border-accent bg-accent/5' : 'border-slate-200'}`}
             >
               <div className="flex items-start gap-3">
                 <input
@@ -111,9 +127,19 @@ export default function ContributorQuestionSubmitList({ questions }: { questions
                       {statusLabel[question.status ?? ''] ?? question.status}
                     </span>
                   </div>
-                  <p className="mt-1 truncate text-sm font-medium text-slate-900">
+                  <p className="mt-1 truncate text-sm font-medium text-ink">
                     {question.pertanyaan ?? '(tanpa teks)'}
                   </p>
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      onClick={() => openDetail(question.id)}
+                      disabled={loadingDetailId === question.id}
+                      className="rounded-full border border-ink bg-white px-3 py-1 text-xs font-medium text-ink disabled:opacity-50"
+                    >
+                      {loadingDetailId === question.id ? 'Memuat...' : 'Detail'}
+                    </button>
+                  </div>
                   {question.status === 'rejected' && question.rejection_reason && (
                     <p className="mt-1 text-xs text-red-700">Alasan ditolak: {question.rejection_reason}</p>
                   )}
@@ -134,6 +160,29 @@ export default function ContributorQuestionSubmitList({ questions }: { questions
       >
         Ajukan untuk review{selected.length ? ` (${selected.length})` : ''}
       </button>
+      {detailError && (
+        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{detailError}</p>
+      )}
+      {detail && (
+        <QuestionDetailModal
+          data={{
+            pertanyaan: detail.pertanyaan,
+            subcategory: detail.subcategory,
+            categoryCode: detail.categoryCode,
+            status: detail.status,
+            pembahasan: detail.pembahasan,
+            image_url: detail.image_url,
+            image_alt_text: detail.image_alt_text,
+            options: detail.options.map((option) => ({
+              id: option.id,
+              label: option.label,
+              teks: option.teks,
+              image_url: option.image_url,
+            })),
+          }}
+          onClose={() => setDetail(null)}
+        />
+      )}
     </form>
   );
 }

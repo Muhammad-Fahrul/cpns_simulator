@@ -37,7 +37,7 @@ export default async function AdminBulkImportPage() {
 
   return (
     <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-6">
-      <h1 className="text-[28px] font-bold leading-tight text-ink">Import soal via CSV</h1>
+      <h1 className="text-[18px] font-bold leading-tight text-ink">Import soal via CSV</h1>
       <p className="mt-1 text-sm text-ink-muted">
         Maksimal 100 soal per file. Hasil tersimpan sebagai draft milik Anda, lalu selesaikan lewat
         review seperti biasa.
@@ -49,7 +49,7 @@ export default async function AdminBulkImportPage() {
       </div>
       <BulkImportForm categories={categories ?? []} />
       <hr className="my-8 border-slate-200" />
-      <h2 className="text-xl font-bold text-ink">Bulk Figural (CSV + ZIP)</h2>
+      <h2 className="text-[18px] font-bold text-ink">Bulk Figural (CSV + ZIP)</h2>
       <p className="mt-1 text-sm text-ink-muted">
         Khusus TIU subkategori Figural: CSV metadata + ZIP berisi 1 gambar stimulus + 5 gambar
         opsi per soal.

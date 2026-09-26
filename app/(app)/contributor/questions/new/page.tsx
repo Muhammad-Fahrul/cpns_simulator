@@ -44,7 +44,7 @@ export default async function NewContributorQuestionPage({
   return (
     <div className="space-y-6">
       <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-5">
-        <h1 className="text-[40px] font-bold leading-tight text-ink">Tambah soal</h1>
+        <h1 className="text-[18px] font-bold leading-tight text-ink">Tambah soal</h1>
         <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
           Soal tersimpan sebagai draft. Pilih soal di daftar soal untuk diajukan ke review.
         </p>

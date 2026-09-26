@@ -306,6 +306,77 @@ export async function submitFilteredAttempt(input: {
   redirect(`/result/${attemptId}`);
 }
 
+export type QuestionDetail = {
+  id: string;
+  pertanyaan: string | null;
+  subcategory: string | null;
+  categoryCode: string | null;
+  status: string | null;
+  pembahasan: string | null;
+  image_url: string | null;
+  image_alt_text: string | null;
+  options: Array<{
+    id: string;
+    label: string | null;
+    teks: string | null;
+    image_url: string | null;
+    urutan: number | null;
+  }>;
+};
+
+export async function getQuestionDetail(questionId: string): Promise<QuestionDetail> {
+  // Otorisasi penuh via RLS read-authorized (pemilik/superuser/akses).
+  const { supabase } = await requireUser();
+
+  const normalizedId = String(questionId ?? '').trim();
+  if (!normalizedId) {
+    throw new Error('Question ID wajib diisi.');
+  }
+
+  const { data: question, error } = await supabase
+    .from('questions')
+    .select(
+      'id, pertanyaan, subcategory, status, pembahasan, image_url, image_alt_text, contributor_id, categories(code)',
+    )
+    .eq('id', normalizedId)
+    .single();
+
+  if (error || !question) {
+    throw new Error('Soal tidak ditemukan atau bukan milik Anda.');
+  }
+
+  const categories = question.categories as { code?: string | null } | Array<{ code?: string | null }> | null;
+  const categoryCode = Array.isArray(categories) ? categories[0]?.code ?? null : categories?.code ?? null;
+
+  const { data: options, error: optionsError } = await supabase
+    .from('question_options')
+    .select('id, label, teks, image_url, urutan')
+    .eq('question_id', normalizedId)
+    .order('urutan');
+
+  if (optionsError) {
+    throw new Error(`Gagal memuat pilihan soal: ${optionsError.message}`);
+  }
+
+  return {
+    id: question.id,
+    pertanyaan: question.pertanyaan,
+    subcategory: question.subcategory,
+    categoryCode,
+    status: question.status,
+    pembahasan: question.pembahasan,
+    image_url: question.image_url,
+    image_alt_text: question.image_alt_text,
+    options: (options ?? []).map((option) => ({
+      id: option.id,
+      label: option.label,
+      teks: option.teks,
+      image_url: option.image_url,
+      urutan: option.urutan,
+    })),
+  };
+}
+
 export async function requestQuestionAccess(formData: FormData) {
   const { supabase, user } = await requireUser();
   const ownerId = String(formData.get('ownerId') ?? '').trim();

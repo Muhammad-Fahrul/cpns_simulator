@@ -1,7 +1,23 @@
+import FilterSelect from '@/components/FilterSelect';
 import { ContributorCluster } from '@/components/admin/ContributorCluster';
 import { createClient } from '@/lib/supabase/server';
 
-export default async function AdminKontributorPage() {
+const CATEGORY_OPTIONS = [
+  { value: '', label: 'Semua kategori' },
+  { value: 'TWK', label: 'TWK' },
+  { value: 'TIU', label: 'TIU' },
+  { value: 'TKP', label: 'TKP' },
+];
+
+type KontributorPageProps = {
+  searchParams: Promise<{ cat?: string }>;
+};
+
+export default async function AdminKontributorPage({ searchParams }: KontributorPageProps) {
+  const { cat } = await searchParams;
+  const categoryFilter = ['TWK', 'TIU', 'TKP'].includes((cat ?? '').toUpperCase())
+    ? (cat as string).toUpperCase()
+    : '';
   const supabase = await createClient();
 
   const [profilesResult, clusterBaseResult, approvedQuestionsResult, questionAttemptsResult] =
@@ -74,6 +90,7 @@ export default async function AdminKontributorPage() {
       };
     })
     .filter((entry) => entry.count > 0)
+    .filter((entry) => !categoryFilter || entry.categoryCode === categoryFilter)
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
   const topAttemptCount = questionAttemptRanking[0]?.count ?? 0;
@@ -111,7 +128,7 @@ export default async function AdminKontributorPage() {
   return (
     <div className="space-y-6">
       <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-[28px] font-bold leading-tight text-ink">Soal berdasarkan pembuat</h2>
+        <h2 className="text-[18px] font-bold leading-tight text-ink">Soal berdasarkan pembuat</h2>
         <p className="mt-1 text-sm text-ink-muted">
           Seluruh soal dikelompokkan berdasarkan contributor dan status review.
         </p>
@@ -144,7 +161,7 @@ export default async function AdminKontributorPage() {
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-[28px] font-bold leading-tight text-ink">Kontributor paling aktif</h2>
+          <h2 className="text-[18px] font-bold leading-tight text-ink">Kontributor paling aktif</h2>
           <div className="mt-4 space-y-2">
             {contributorRanking.map(([id, count], index) => (
               <p key={id} className="flex justify-between text-sm"><span>#{index + 1} {profileById.get(id)?.nama ?? id}</span><strong>{count} soal approved</strong></p>
@@ -153,8 +170,11 @@ export default async function AdminKontributorPage() {
           </div>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-[28px] font-bold leading-tight text-ink">Attempt per soal</h2>
+          <h2 className="text-[18px] font-bold leading-tight text-ink">Attempt per soal</h2>
           <p className="mt-1 text-sm text-ink-muted">Ranking berdasarkan jawaban yang tersimpan.</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <FilterSelect name="cat" label="Kategori" value={categoryFilter} options={CATEGORY_OPTIONS} />
+          </div>
           <div className="mt-4 space-y-3">
             {questionAttemptRanking.map((entry) => (
               <div key={entry.id}>

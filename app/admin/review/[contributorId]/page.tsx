@@ -59,7 +59,7 @@ export default async function ContributorReviewPage({ params }: ReviewPageProps)
   return (
     <div className="mx-auto max-w-4xl space-y-6">
         <div>
-          <h1 className="mt-3 text-[28px] font-bold leading-tight text-ink">
+          <h1 className="mt-3 text-[18px] font-bold leading-tight text-ink">
             Review soal {contributorResult.data.nama ?? 'Contributor'}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">{contributorResult.data.email}</p>

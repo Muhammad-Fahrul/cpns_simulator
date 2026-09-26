@@ -19,14 +19,11 @@ export default async function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 px-6">
-      <section className="w-full max-w-md rounded-2xl bg-white p-8 shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-6">
+      <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8">
         <div className="mb-8 text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
-            CPNS Simulator
-          </p>
-          <h1 className="mt-3 text-3xl font-bold text-slate-900">Selamat datang</h1>
-          <p className="mt-2 text-slate-600">
+          <h1 className="text-[18px] font-bold text-ink">Selamat datang</h1>
+          <p className="mt-2 max-w-[60ch] text-base text-ink-muted">
             Login untuk mulai mengerjakan latihan soal CPNS.
           </p>
         </div>
