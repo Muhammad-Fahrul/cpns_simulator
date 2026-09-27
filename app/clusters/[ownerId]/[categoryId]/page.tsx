@@ -53,7 +53,7 @@ export default async function ClusterDetailPage({ params }: ClusterDetailPagePro
       <div className="mx-auto max-w-2xl space-y-6">
         <div className="flex items-center justify-between gap-4">
           <Link
-            href="/ujian"
+            href="/quiz"
             className="text-sm font-medium text-ink-muted transition hover:text-ink"
           >
             ← Ujian

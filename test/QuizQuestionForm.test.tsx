@@ -91,6 +91,25 @@ describe('QuizQuestionForm', () => {
     expect(screen.getByRole('button', { name: 'Submit jawaban' })).toBeEnabled();
   });
 
+  it('toggles the question map and keeps the caption below it', async () => {
+    const user = userEvent.setup({ delay: null });
+    render(
+      <QuizQuestionForm
+        categoryCode="TWK"
+        clusterOwnerId="public"
+        questions={questions}
+      />,
+    );
+
+    expect(screen.getByText('Soal 1 dari 2')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sembunyikan peta soal' }));
+    expect(screen.queryByRole('button', { name: 'Soal 1, sudah dijawab' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Soal 1 dari 2')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tampilkan peta soal' }));
+    expect(screen.getByRole('button', { name: 'Soal 2, belum dijawab' })).toBeInTheDocument();
+    expect(screen.getByText('Soal 1 dari 2')).toBeInTheDocument();
+  }, 15000);
+
   it('renders figural stimulus and option images with mandatory text', async () => {
     const user = userEvent.setup({ delay: null });
     render(

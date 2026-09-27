@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-// Browsing cluster pindah ke /ujian.
+// Browsing cluster pindah ke /quiz.
 export default function ClustersIndexPage() {
-  redirect('/ujian');
+  redirect('/quiz');
 }

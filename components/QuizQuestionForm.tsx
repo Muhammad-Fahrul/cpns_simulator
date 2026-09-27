@@ -81,39 +81,29 @@ export default function QuizQuestionForm({
   }
 
   return (
-    <div className="mt-8">
-      <div className="mb-6 flex items-center justify-between text-sm text-ink-muted">
-        <span>
-          Soal {currentIndex + 1} dari {questions.length}
-        </span>
-        <span>{Math.round(((currentIndex + 1) / questions.length) * 100)}%</span>
-      </div>
-      <div className="mb-6 h-2 overflow-hidden rounded-full bg-slate-200">
-        <div
-          className="h-full rounded-full bg-accent transition-all"
-          style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
-        />
-      </div>
-      <div className="mb-8">
+    <div className="mt-4 grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="lg:sticky lg:top-20 lg:self-start">
         <QuestionMap
           total={questions.length}
           currentIndex={currentIndex}
           isAnswered={(index) => answers[questions[index].id] != null}
           onJump={setCurrentIndex}
+          caption={`Soal ${currentIndex + 1} dari ${questions.length}`}
         />
       </div>
 
+      <div className="min-w-0">
       <h2 className="text-[18px] font-bold leading-relaxed text-ink">
         {currentQuestion.pertanyaan}
       </h2>
       {currentQuestion.image_url && (
-        <figure className="mt-4 overflow-hidden rounded-lg border border-slate-200">
+        <figure className="mt-4 max-w-[300px] overflow-hidden rounded-lg border border-slate-200">
           <div className="relative aspect-video w-full bg-slate-100">
             <Image
               src={currentQuestion.image_url}
               alt={currentQuestion.image_alt_text ?? 'Gambar soal'}
               fill
-              sizes="(min-width: 768px) 672px, 100vw"
+              sizes="300px"
               className="object-contain"
             />
           </div>
@@ -128,7 +118,7 @@ export default function QuizQuestionForm({
               key={option.id}
               type="button"
               onClick={() => selectAnswer(option.id)}
-              className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition ${
+              className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition ${
                 isSelected
                   ? 'border-accent bg-accent/10 ring-1 ring-accent'
                   : 'border-slate-200 hover:border-slate-400'
@@ -137,12 +127,12 @@ export default function QuizQuestionForm({
               <span className="font-semibold text-accent">{option.label}.</span>
               <span className="min-w-0 flex-1">
                 {option.image_url && (
-                  <span className="relative mb-2 block aspect-video w-full overflow-hidden rounded-md bg-slate-100">
+                  <span className="relative mb-2 block h-[150px] w-[150px] overflow-hidden rounded-lg bg-slate-100">
                     <Image
                       src={option.image_url}
                       alt={`Gambar opsi ${option.label}`}
                       fill
-                      sizes="(min-width: 768px) 600px, 100vw"
+                      sizes="150px"
                       className="object-contain"
                     />
                   </span>
@@ -153,14 +143,15 @@ export default function QuizQuestionForm({
           );
         })}
       </div>
+      </div>
 
       {errorMessage && (
-        <p className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 lg:col-span-2">
           {errorMessage}
         </p>
       )}
 
-      <div className="mt-8 flex justify-between gap-3">
+      <div className="flex justify-between gap-3 lg:col-span-2">
         <button
           type="button"
           onClick={() => setCurrentIndex((index) => index - 1)}
