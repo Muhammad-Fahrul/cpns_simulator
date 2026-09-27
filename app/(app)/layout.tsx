@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 
 const BASE_ITEMS: AdminNavItem[] = [
   { href: '/', label: 'Dashboard', icon: 'dashboard', exact: true },
-  { href: '/ujian', label: 'Ujian', icon: 'overview' },
+  { href: '/quiz', label: 'Ujian', icon: 'overview' },
   { href: '/history', label: 'Riwayat', icon: 'review' },
   { href: '/notifications', label: 'Notifikasi', icon: 'inbox' },
 ];

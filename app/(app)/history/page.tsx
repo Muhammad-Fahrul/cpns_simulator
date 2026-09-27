@@ -86,7 +86,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
           <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
             <p className="text-base text-ink-muted">Belum ada riwayat latihan.</p>
             <Link
-              href="/ujian"
+              href="/quiz"
               className="mt-5 inline-block rounded-full bg-ink px-5 py-3 font-medium text-white"
             >
               Mulai ujian →

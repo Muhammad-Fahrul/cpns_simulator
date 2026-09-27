@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 import QuizQuestionForm from '@/components/QuizQuestionForm';
-import { logout, requestQuestionAccess } from '@/app/actions';
 import { createClient } from '@/lib/supabase/server';
 
 type QuizPageProps = {
@@ -42,22 +41,6 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
     throw new Error(`Gagal memuat cluster soal: ${clustersError.message}`);
   }
 
-  const { data: accessRequests, error: accessError } = await supabase
-    .from('question_access_requests')
-    .select('owner_id, category_id, status')
-    .eq('requester_id', user.id)
-    .eq('category_id', categoryData.id);
-
-  if (accessError) {
-    throw new Error(`Gagal memuat status akses: ${accessError.message}`);
-  }
-
-  const accessByOwner = new Map(
-    (accessRequests ?? []).map((request) => [request.owner_id, request.status]),
-  );
-  const visibleClusters = clusters?.filter(
-    (cluster) => cluster.owner_id === null || cluster.owner_id === user.id || owner,
-  );
   const selectedOwner = owner === 'public' ? null : owner || undefined;
   const selectedCluster = owner
     ? clusters?.find((cluster) => (cluster.owner_id ?? null) === selectedOwner)
@@ -65,6 +48,11 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
 
   if (owner && !selectedCluster) {
     notFound();
+  }
+
+  // Tanpa owner: pilih cluster di listing /quiz.
+  if (!selectedCluster) {
+    redirect('/quiz');
   }
 
   const { data: questions, error: questionsError } = selectedCluster
@@ -92,80 +80,13 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
   return (
     <main className="min-h-screen bg-canvas px-6 py-10">
       <div className="mx-auto max-w-3xl">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h1 className="text-[18px] font-bold text-ink">
-              {categoryData.code}, {categoryData.name}
-            </h1>
-            {selectedCluster && (
-              <p className="mt-2 text-sm text-slate-600">
-                Cluster: <strong>{selectedCluster.owner_name}</strong>
-              </p>
-            )}
-          </div>
-          <form action={logout}>
-            <button type="submit" className="rounded-full border border-ink bg-white px-4 py-1.5 text-sm font-medium text-ink">
-              Logout
-            </button>
-          </form>
+        <div>
+          <Link href="/quiz" className="text-sm font-medium text-ink-muted transition hover:text-ink">
+            ← Ujian
+          </Link>
         </div>
 
-        {!selectedCluster ? (
-          <section className="mt-8">
-            <h2 className="text-[18px] font-bold text-ink">Pilih cluster soal</h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Soal contributor dikelompokkan berdasarkan pemiliknya. Ajukan akses jika
-              cluster belum terbuka untuk Anda.
-            </p>
-            <div className="mt-5 space-y-3">
-              {visibleClusters?.map((cluster) => {
-                const clusterOwner = cluster.owner_id ?? 'public';
-                const status = cluster.owner_id
-                  ? cluster.owner_id === user.id
-                    ? 'approved'
-                    : accessByOwner.get(cluster.owner_id)
-                  : 'approved';
-                return (
-                  <div key={clusterOwner} className="rounded-xl border border-slate-200 p-4">
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                      <div>
-                        <p className="font-semibold text-ink">{cluster.owner_name}</p>
-                        <p className="text-sm text-ink-muted">
-                          {cluster.question_count} soal, {status === 'approved' ? 'Dapat diakses' : status === 'pending' ? 'Menunggu persetujuan' : 'Akses belum diberikan'}
-                        </p>
-                      </div>
-                      {status === 'approved' ? (
-                        <Link
-                          href={`/quiz/${encodeURIComponent(categoryData.code)}?owner=${encodeURIComponent(clusterOwner)}`}
-                          className="rounded-full bg-ink px-4 py-2 text-center text-sm font-medium text-white"
-                        >
-                          Mulai cluster →
-                        </Link>
-                      ) : cluster.owner_id ? (
-                        <form action={requestQuestionAccess}>
-                          <input type="hidden" name="ownerId" value={cluster.owner_id} />
-                          <input type="hidden" name="categoryId" value={categoryData.id} />
-                          <button
-                            type="submit"
-                            disabled={status === 'pending'}
-                            className="rounded-full border border-ink bg-white px-4 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {status === 'pending' ? 'Menunggu persetujuan' : 'Minta akses'}
-                          </button>
-                        </form>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-              {!visibleClusters?.length && (
-                <p className="rounded-lg bg-amber-50 p-4 text-amber-800">
-                  Belum ada cluster soal milik Anda untuk kategori ini. Buka menu Cluster user lain untuk meminta akses.
-                </p>
-              )}
-            </div>
-          </section>
-        ) : selectedOwner && !questions?.length ? (
+        {selectedOwner && !questions?.length ? (
           <div className="mt-8 rounded-lg bg-amber-50 p-4 text-amber-800">
             Akses ke cluster ini belum tersedia atau seluruh soalnya sudah tidak aktif.
           </div>

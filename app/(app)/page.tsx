@@ -118,7 +118,7 @@ export default async function Home() {
         </div>
         <section className="grid gap-4 md:grid-cols-2">
           <ShortcutCard
-            href="/ujian"
+            href="/quiz"
             title="Mulai ujian"
             description="Pilih kategori dan kerjakan latihan soal."
           />
@@ -218,7 +218,7 @@ export default async function Home() {
           description="Draft, ajukan review, dan pantau status soal."
         />
         <ShortcutCard
-          href="/ujian"
+          href="/quiz"
           title="Mulai ujian"
           description="Pilih kategori dan kerjakan latihan soal."
         />
