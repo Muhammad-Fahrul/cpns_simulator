@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 import QuizQuestionForm from '@/components/QuizQuestionForm';
@@ -78,14 +77,8 @@ export default async function QuizPage({ params, searchParams }: QuizPageProps) 
   }
 
   return (
-    <main className="min-h-screen bg-canvas px-6 py-10">
-      <div className="mx-auto max-w-3xl">
-        <div>
-          <Link href="/quiz" className="text-sm font-medium text-ink-muted transition hover:text-ink">
-            ← Ujian
-          </Link>
-        </div>
-
+    <main className="min-h-screen bg-canvas px-[1cm] py-8">
+      <div className="space-y-6">
         {selectedOwner && !questions?.length ? (
           <div className="mt-8 rounded-lg bg-amber-50 p-4 text-amber-800">
             Akses ke cluster ini belum tersedia atau seluruh soalnya sudah tidak aktif.

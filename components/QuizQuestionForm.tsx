@@ -143,15 +143,14 @@ export default function QuizQuestionForm({
           );
         })}
       </div>
-      </div>
 
       {errorMessage && (
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 lg:col-span-2">
+        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
           {errorMessage}
         </p>
       )}
 
-      <div className="flex justify-between gap-3 lg:col-span-2">
+      <div className="flex justify-between gap-3">
         <button
           type="button"
           onClick={() => setCurrentIndex((index) => index - 1)}
@@ -179,6 +178,7 @@ export default function QuizQuestionForm({
             {isSubmitting ? 'Menyimpan...' : 'Submit jawaban'}
           </button>
         )}
+      </div>
       </div>
     </div>
   );
