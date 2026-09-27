@@ -36,7 +36,7 @@ export default function QuestionMap({ total, currentIndex, isAnswered, onJump, c
       </button>
       {open && (
         <>
-          <div className="mt-3 grid max-h-48 grid-cols-5 gap-2 overflow-y-auto p-1 sm:grid-cols-8 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-5 gap-2 p-1">
             {Array.from({ length: total }, (_, index) => {
               const answered = isAnswered(index);
               const current = index === currentIndex;

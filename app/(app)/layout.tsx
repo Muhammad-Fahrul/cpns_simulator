@@ -1,28 +1,9 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { AdminShell, type AdminNavItem } from '@/components/admin/AdminShell';
+import { AdminShell } from '@/components/admin/AdminShell';
+import { appNavItems, appRoleLabel } from '@/lib/nav';
 import { createClient } from '@/lib/supabase/server';
-
-const BASE_ITEMS: AdminNavItem[] = [
-  { href: '/', label: 'Dashboard', icon: 'dashboard', exact: true },
-  { href: '/quiz', label: 'Ujian', icon: 'overview' },
-  { href: '/history', label: 'Riwayat', icon: 'review' },
-  { href: '/notifications', label: 'Notifikasi', icon: 'inbox' },
-];
-
-const CONTRIBUTOR_ITEMS: AdminNavItem[] = [
-  { href: '/contributor/questions', label: 'Soal saya', icon: 'review' },
-  { href: '/contributor/questions/new', label: 'Tambah soal', icon: 'add' },
-  { href: '/contributor/questions/import', label: 'Import soal', icon: 'upload' },
-  { href: '/contributor/access', label: 'Kelola akses', icon: 'access' },
-];
-
-const APPLY_ITEM: AdminNavItem = {
-  href: '/contributor/apply',
-  label: 'Pengajuan',
-  icon: 'contributor',
-};
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const supabase = await createClient();
@@ -44,15 +25,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       .maybeSingle(),
   ]);
 
-  const navItems = approvedApplication
-    ? [...BASE_ITEMS, ...CONTRIBUTOR_ITEMS]
-    : [...BASE_ITEMS, APPLY_ITEM];
+  const approved = Boolean(approvedApplication);
 
   return (
     <AdminShell
-      navItems={navItems}
+      navItems={appNavItems(approved)}
       userName={profile?.nama ?? null}
-      roleLabel={approvedApplication ? 'Kontributor' : 'Peserta'}
+      roleLabel={appRoleLabel(approved)}
     >
       {children}
     </AdminShell>
